@@ -1,7 +1,11 @@
 import { Request, Response } from "express";
 import prisma from "../lib/prisma";
 import { updateUserStreak } from "../lib/streak";
-import { startSessionSchema, workoutSetSchema } from "../validators/workoutSession.validator";
+import {
+  startSessionSchema,
+  workoutSetSchema,
+  deleteWorkoutSetParamsSchema,
+} from "../validators/workoutSession.validator";
 
 // Termine une séance : si aucune série n'a été validée, elle n'a pas de sens et est supprimée.
 async function closeSession(sessionId: string) {
@@ -122,6 +126,57 @@ export async function saveWorkoutSet(req: Request, res: Response) {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Erreur serveur lors de l'enregistrement de la série." });
+  }
+}
+
+// Annule la validation d'une série pendant la séance (re-tap sur ✓ dans l'appli).
+// Mêmes contrôles que pour l'enregistrement / la correction d'une série :
+// séance de l'utilisateur connecté (sinon 404), séance non terminée (sinon 409),
+// exercice appartenant à l'utilisateur et au jour de la séance (sinon 404).
+// Idempotent : supprimer une série déjà absente répond aussi 204 (ex. nouvel essai après coupure réseau).
+// Le streak n'est pas recalculé : une série annulée ne retire pas le jour d'entraînement déjà compté.
+export async function deleteWorkoutSet(req: Request, res: Response) {
+  try {
+    const userId = req.userId as string;
+    const sessionId = req.params.sessionId as string;
+    const parseResult = deleteWorkoutSetParamsSchema.safeParse(req.params);
+    if (!parseResult.success) {
+      return res.status(400).json({ error: parseResult.error.issues[0].message });
+    }
+    const { programExerciseId, setIndex } = parseResult.data;
+
+    const session = await prisma.workoutSession.findFirst({
+      where: { id: sessionId, userId },
+    });
+
+    if (!session) {
+      return res.status(404).json({ error: "Séance introuvable." });
+    }
+
+    if (session.finishedAt) {
+      return res.status(409).json({ error: "Cette séance est terminée, ses séries ne sont plus modifiables." });
+    }
+
+    const exercise = await prisma.programExercise.findFirst({
+      where: {
+        id: programExerciseId,
+        programDay: { program: { userId } },
+        ...(session.programDayId ? { programDayId: session.programDayId } : {}),
+      },
+    });
+
+    if (!exercise) {
+      return res.status(404).json({ error: "Exercice introuvable." });
+    }
+
+    await prisma.workoutSet.deleteMany({
+      where: { sessionId, programExerciseId, setIndex },
+    });
+
+    res.status(204).end();
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Erreur serveur lors de l'annulation de la série." });
   }
 }
 
