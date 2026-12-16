@@ -190,7 +190,7 @@ export default function ScanMealScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: Colors.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >

@@ -3,7 +3,6 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   TouchableWithoutFeedback,
   Keyboard,
   GestureResponderEvent,
@@ -17,7 +16,9 @@ import { createProgram, createProgramDay, createProgramExercise } from "@/api/pr
 import { useExerciseSelectionStore } from "@/store/exerciseSelectionStore";
 import ExerciseThumbnail from "@/components/ExerciseThumbnail";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import GradientFill from "@/components/ui/GradientFill";
+import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 type ExerciseForm = {
   name: string;
@@ -225,9 +226,9 @@ export default function CreateProgramScreen() {
               maxLength={100}
             />
             {days.length > 1 ? (
-              <TouchableOpacity onPress={() => removeDay(dayIndex)}>
+              <PressableScale onPress={() => removeDay(dayIndex)}>
                 <Text style={styles.removeText}>Supprimer le jour</Text>
-              </TouchableOpacity>
+              </PressableScale>
             ) : null}
           </View>
 
@@ -246,20 +247,21 @@ export default function CreateProgramScreen() {
                 />
               ) : (
                 <View style={styles.pickerRow}>
-                  <TouchableOpacity
+                  <PressableScale
                     style={[styles.input, styles.pickerField]}
                     onPress={() => openCatalogFor(dayIndex, exerciseIndex)}
                   >
                     <Text style={exercise.name ? styles.pickerValue : styles.pickerPlaceholder}>
                       {exercise.displayName || exercise.name || "Toucher pour choisir dans le catalogue"}
                     </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                  </PressableScale>
+                  <PressableScale
                     style={styles.gifButton}
                     onPress={() => openCatalogFor(dayIndex, exerciseIndex)}
                   >
-                    <Ionicons name="images" size={20} color={Colors.bg} />
-                  </TouchableOpacity>
+                    <GradientFill radius={Radii.md} />
+                    <Ionicons name="images" size={20} color={Colors.onAccent} />
+                  </PressableScale>
                 </View>
               )}
 
@@ -274,7 +276,7 @@ export default function CreateProgramScreen() {
                 </View>
               ) : null}
 
-              <TouchableOpacity
+              <PressableScale
                 onPress={() =>
                   exercise.manualMode
                     ? openCatalogFor(dayIndex, exerciseIndex)
@@ -286,7 +288,7 @@ export default function CreateProgramScreen() {
                     ? "Choisir dans le catalogue à la place"
                     : "Je ne trouve pas mon exercice ? Saisir un nom manuellement"}
                 </Text>
-              </TouchableOpacity>
+              </PressableScale>
 
               <View style={styles.row}>
                 <TextInput
@@ -329,25 +331,25 @@ export default function CreateProgramScreen() {
                 />
               </View>
               {day.exercises.length > 1 ? (
-                <TouchableOpacity onPress={() => removeExercise(dayIndex, exerciseIndex)}>
+                <PressableScale onPress={() => removeExercise(dayIndex, exerciseIndex)}>
                   <Text style={styles.removeText}>Supprimer cet exercice</Text>
-                </TouchableOpacity>
+                </PressableScale>
               ) : null}
             </View>
           ))}
 
-          <TouchableOpacity
+          <PressableScale
             style={styles.addExerciseButton}
             onPress={() => addExercise(dayIndex)}
           >
             <Text style={styles.addExerciseButtonText}>+ Ajouter un exercice</Text>
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       ))}
 
-      <TouchableOpacity style={styles.addDayButton} onPress={addDay}>
+      <PressableScale style={styles.addDayButton} onPress={addDay}>
         <Text style={styles.addDayButtonText}>+ Ajouter un jour</Text>
-      </TouchableOpacity>
+      </PressableScale>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -368,7 +370,6 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingTop: 40,
     gap: 12,
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -378,14 +379,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
     backgroundColor: Colors.surface,
+    padding: 12, // gardé à 12 : les petits champs Séries/Reps/Pause sont étroits
   },
   numericInput: {
     fontFamily: FontFamily.mono,
@@ -395,13 +394,10 @@ const styles = StyleSheet.create({
     textAlignVertical: "top",
   },
   dayBlock: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.card,
     marginTop: 16,
     gap: 10,
+    padding: 16,
   },
   dayHeader: {
     gap: 6,
@@ -410,12 +406,13 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bodySemiBold,
   },
   exerciseBlock: {
-    backgroundColor: Colors.surface,
+    // Exercice dans un jour : bloc plus clair posé sur la carte du jour.
     borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 10,
-    borderRadius: Radius,
     gap: 8,
+    backgroundColor: Colors.surface2,
+    borderColor: Colors.border,
+    borderRadius: Radii.button,
+    padding: 12,
   },
   row: {
     flexDirection: "row",
@@ -435,11 +432,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   gifButton: {
+    // Bouton catalogue : dégradé (GradientFill), orange en secours.
     backgroundColor: Colors.accent,
-    borderRadius: Radius,
     width: 44,
     alignItems: "center",
     justifyContent: "center",
+    borderRadius: Radii.md,
   },
   pickerPlaceholder: {
     fontFamily: FontFamily.body,
@@ -456,8 +454,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     backgroundColor: Colors.surface2,
-    borderRadius: Radius,
     padding: 6,
+    borderRadius: Radii.md,
   },
   libraryBadgeText: {
     fontFamily: FontFamily.body,
@@ -476,12 +474,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   addExerciseButton: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 10,
-    borderRadius: Radius,
-    alignItems: "center",
+    // Boutons d'ajout : secondaires (transparents, bordure claire).
+    ...Surfaces.buttonSecondary,
   },
   addExerciseButtonText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -489,12 +483,7 @@ const styles = StyleSheet.create({
     color: Colors.ink,
   },
   addDayButton: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 12,
-    borderRadius: Radius,
-    alignItems: "center",
+    ...Surfaces.buttonSecondary,
     marginTop: 12,
   },
   addDayButtonText: {

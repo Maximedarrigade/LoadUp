@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
+import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -10,7 +10,9 @@ import {
 } from "@/api/templates";
 import TemplateExerciseList, { TemplateDisclaimer, sessionTotals } from "@/components/TemplateExerciseList";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius, AccentBorderWidth } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import Reveal from "@/components/ui/Reveal";
+import { Colors, FontFamily, Surfaces } from "@/theme";
 
 export default function TemplateProgramsScreen() {
   const [programs, setPrograms] = useState<TemplateProgram[]>([]);
@@ -67,12 +69,14 @@ export default function TemplateProgramsScreen() {
       <TemplateDisclaimer />
       {loadError ? <Text style={styles.error}>{loadError}</Text> : null}
 
-      {programs.map((program) => {
+      {programs.map((program, programIndex) => {
         const expanded = expandedId === program.id;
         return (
-          <View key={program.id} style={styles.card}>
-            <TouchableOpacity
+          // Iron Log 2.0 : les cartes apparaissent l'une après l'autre.
+          <Reveal key={program.id} index={programIndex} style={styles.card}>
+            <PressableScale
               style={styles.cardHeader}
+              scaleTo={0.98} // en-tête de carte large : enfoncement plus discret
               onPress={() => setExpandedId(expanded ? null : program.id)}
               activeOpacity={0.85}
             >
@@ -84,7 +88,7 @@ export default function TemplateProgramsScreen() {
                 </Text>
               </View>
               <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={20} color={Colors.muted} />
-            </TouchableOpacity>
+            </PressableScale>
 
             {expanded ? (
               <View style={styles.days}>
@@ -94,8 +98,9 @@ export default function TemplateProgramsScreen() {
                   const dayOpen = openDay === key;
                   return (
                     <View key={key} style={styles.day}>
-                      <TouchableOpacity
+                      <PressableScale
                         style={styles.dayHeader}
+                        scaleTo={0.98} // en-tête de carte large : enfoncement plus discret
                         onPress={() => setOpenDay(dayOpen ? null : key)}
                         activeOpacity={0.85}
                       >
@@ -105,7 +110,7 @@ export default function TemplateProgramsScreen() {
                           {session ? <Text style={styles.cardNumbers}>{sessionTotals(session.exercises)}</Text> : null}
                         </View>
                         <Ionicons name={dayOpen ? "chevron-up" : "chevron-down"} size={18} color={Colors.muted} />
-                      </TouchableOpacity>
+                      </PressableScale>
                       {dayOpen && session ? <TemplateExerciseList exercises={session.exercises} /> : null}
                     </View>
                   );
@@ -121,7 +126,7 @@ export default function TemplateProgramsScreen() {
                 {error && savingId === null ? <Text style={styles.error}>{error}</Text> : null}
               </View>
             ) : null}
-          </View>
+          </Reveal>
         );
       })}
     </ScrollView>
@@ -133,11 +138,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: Colors.bg,
   },
   container: {
     flex: 1,
-    backgroundColor: Colors.bg,
   },
   content: {
     padding: 20,
@@ -153,13 +156,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   card: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.accent,
-    borderRadius: Radius,
-    padding: 16,
+    ...Surfaces.card,
+    padding: 18,
   },
   cardHeader: {
     flexDirection: "row",

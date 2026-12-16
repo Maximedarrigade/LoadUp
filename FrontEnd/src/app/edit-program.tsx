@@ -3,7 +3,7 @@ import { View, Text, TextInput, StyleSheet } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { updateProgram } from "@/api/programs";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius } from "@/theme";
+import { Colors, FontFamily, Surfaces } from "@/theme";
 
 export default function EditProgramScreen() {
   const { id, currentName, currentDescription } = useLocalSearchParams<{
@@ -70,7 +70,6 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingTop: 40,
     gap: 12,
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -80,14 +79,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
     backgroundColor: Colors.surface,
+    padding: 14,
   },
   textArea: {
     height: 100,

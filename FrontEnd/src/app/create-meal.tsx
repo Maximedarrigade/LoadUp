@@ -369,7 +369,7 @@ export default function CreateMealScreen() {
   if (photoItems) {
     return (
       <ScrollView
-        style={{ flex: 1, backgroundColor: Colors.bg }}
+        style={{ flex: 1 }}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >

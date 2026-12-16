@@ -47,6 +47,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: Colors.line,
+    borderColor: Colors.border,
   },
 });

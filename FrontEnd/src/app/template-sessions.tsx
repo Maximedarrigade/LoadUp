@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
+import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getPrograms } from "@/api/programs";
 import { applySessionTemplate, getWorkoutTemplates, type TemplateSession } from "@/api/templates";
 import TemplateExerciseList, { TemplateDisclaimer, sessionTotals } from "@/components/TemplateExerciseList";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius, AccentBorderWidth } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import Reveal from "@/components/ui/Reveal";
+import { Colors, FontFamily, Surfaces } from "@/theme";
 
 type UserProgram = { id: string; name: string; days: unknown[] };
 
@@ -63,10 +65,10 @@ export default function TemplateSessionsScreen() {
   if (chosen) {
     return (
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <TouchableOpacity style={styles.backLink} onPress={() => setChosen(null)} hitSlop={8}>
+        <PressableScale style={styles.backLink} onPress={() => setChosen(null)} hitSlop={8}>
           <Ionicons name="chevron-back" size={16} color={Colors.muted} />
           <Text style={styles.backLinkText}>Séances prêtes</Text>
-        </TouchableOpacity>
+        </PressableScale>
         <Text style={styles.title}>Ajouter « {chosen.name} »</Text>
         <Text style={styles.subtitle}>
           {programs.length
@@ -75,9 +77,10 @@ export default function TemplateSessionsScreen() {
         </Text>
 
         {programs.map((program) => (
-          <TouchableOpacity
+          <PressableScale
             key={program.id}
             style={styles.targetCard}
+            scaleTo={0.98} // carte entière cliquable : enfoncement plus discret
             onPress={() => handleAdd(program.id)}
             disabled={!!savingTarget}
             activeOpacity={0.85}
@@ -93,11 +96,12 @@ export default function TemplateSessionsScreen() {
             ) : (
               <Ionicons name="add" size={22} color={Colors.accent} />
             )}
-          </TouchableOpacity>
+          </PressableScale>
         ))}
 
-        <TouchableOpacity
+        <PressableScale
           style={[styles.targetCard, styles.newProgramCard]}
+          scaleTo={0.98}
           onPress={() => handleAdd("new")}
           disabled={!!savingTarget}
           activeOpacity={0.85}
@@ -111,7 +115,7 @@ export default function TemplateSessionsScreen() {
           ) : (
             <Ionicons name="add-circle-outline" size={22} color={Colors.accent} />
           )}
-        </TouchableOpacity>
+        </PressableScale>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </ScrollView>
@@ -125,12 +129,14 @@ export default function TemplateSessionsScreen() {
       <TemplateDisclaimer />
       {loadError ? <Text style={styles.error}>{loadError}</Text> : null}
 
-      {sessions.map((session) => {
+      {sessions.map((session, sessionIndex) => {
         const expanded = expandedId === session.id;
         return (
-          <View key={session.id} style={styles.card}>
-            <TouchableOpacity
+          // Iron Log 2.0 : les cartes apparaissent l'une après l'autre.
+          <Reveal key={session.id} index={sessionIndex} style={styles.card}>
+            <PressableScale
               style={styles.cardHeader}
+              scaleTo={0.98} // en-tête de carte large : enfoncement plus discret
               onPress={() => setExpandedId(expanded ? null : session.id)}
               activeOpacity={0.85}
             >
@@ -140,7 +146,7 @@ export default function TemplateSessionsScreen() {
                 <Text style={styles.cardNumbers}>{sessionTotals(session.exercises)}</Text>
               </View>
               <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={20} color={Colors.muted} />
-            </TouchableOpacity>
+            </PressableScale>
             {expanded ? (
               <>
                 <TemplateExerciseList exercises={session.exercises} />
@@ -151,7 +157,7 @@ export default function TemplateSessionsScreen() {
                 />
               </>
             ) : null}
-          </View>
+          </Reveal>
         );
       })}
     </ScrollView>
@@ -163,11 +169,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: Colors.bg,
   },
   container: {
     flex: 1,
-    backgroundColor: Colors.bg,
   },
   content: {
     padding: 20,
@@ -199,13 +203,8 @@ const styles = StyleSheet.create({
     color: Colors.muted,
   },
   card: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.accent,
-    borderRadius: Radius,
-    padding: 16,
+    ...Surfaces.card,
+    padding: 18,
   },
   cardHeader: {
     flexDirection: "row",
@@ -213,19 +212,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   targetCard: {
+    ...Surfaces.card,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.accent,
-    borderRadius: Radius,
-    padding: 16,
+    padding: 18,
   },
   newProgramCard: {
-    borderLeftColor: Colors.flame,
+    // Nouveau programme : bordure ambre pour le distinguer.
+    borderColor: Colors.flameBorder,
   },
   cardTitle: {
     fontFamily: FontFamily.headingSemiBold,
