@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import { DayMeals } from "@/api/meals";
 import { Goal } from "@/api/nutritionProfile";
-import { Colors, FontFamily, Radius, AccentBorderWidth } from "@/theme";
+import { Colors, FontFamily, Surfaces } from "@/theme";
 
 export type MacroTotals = { calories: number; protein: number; carbs: number; fat: number };
 
@@ -86,13 +86,8 @@ export default function MealGoalFeedback({ meal, day, goal, title = "Ce repas da
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.accent,
-    borderRadius: Radius,
-    padding: 14,
+    ...Surfaces.card,
+    padding: 16,
     gap: 6,
   },
   title: {

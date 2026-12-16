@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from "react-native";
+import { View, Text, StyleSheet, Platform } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { getPhotoQuota, PhotoQuota } from "@/api/photoAnalysis";
 import { pickPhoto } from "@/utils/photo";
 import { setPendingPhoto } from "@/store/pendingPhoto";
-import { Colors, FontFamily, Radius, AccentBorderWidth } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import { Colors, FontFamily, Surfaces } from "@/theme";
 
 type Props = {
   /** Version plus discrète (accueil). */
@@ -39,8 +40,9 @@ export default function ScanMealButton({ compact }: Props) {
   }
 
   return (
-    <TouchableOpacity
+    <PressableScale
       style={[styles.button, compact && styles.compact, exhausted && styles.exhausted]}
+      scaleTo={0.98} // grande carte : enfoncement plus discret
       onPress={handlePress}
       disabled={exhausted}
       activeOpacity={0.85}
@@ -58,19 +60,16 @@ export default function ScanMealButton({ compact }: Props) {
           )}
         </Text>
       ) : null}
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
+  // Carte d'action mise en avant : bordure orange translucide.
   button: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.accent,
-    borderRadius: Radius,
-    paddingVertical: 14,
+    ...Surfaces.card,
+    borderColor: Colors.accentSoft,
+    paddingVertical: 16,
     paddingHorizontal: 16,
     gap: 4,
   },

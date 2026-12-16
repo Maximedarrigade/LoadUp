@@ -3,7 +3,6 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   FlatList,
   ScrollView,
   ActivityIndicator,
@@ -22,7 +21,9 @@ import MealGoalFeedback, { MacroTotals } from "@/components/MealGoalFeedback";
 import { searchFoodByName, searchFoodByBarcode, FoodResult } from "@/api/foodSearch";
 import DismissKeyboardView from "@/components/DismissKeyboardView";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius, AccentBorderWidth } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import GradientFill from "@/components/ui/GradientFill";
+import { Colors, FontFamily, Radii, Surfaces, ButtonMinHeight, Shadows } from "@/theme";
 
 type AddedIngredient = {
   id: string;
@@ -336,13 +337,13 @@ export default function CreateMealScreen() {
   const photoSection =
     Platform.OS === "web" ? (
       <View style={styles.photoSection}>
-        <TouchableOpacity
+        <PressableScale
           style={[styles.photoButton, analyzingPhoto && styles.photoButtonDisabled]}
           onPress={handleTakePhoto}
           disabled={analyzingPhoto}
         >
           <Text style={styles.photoButtonText}>📸 Photographier mon assiette</Text>
-        </TouchableOpacity>
+        </PressableScale>
         {analyzingPhoto ? (
           <View style={styles.analyzingBox}>
             <ActivityIndicator color={Colors.accent} />
@@ -416,9 +417,9 @@ export default function CreateMealScreen() {
           barcodeScannerSettings={{ barcodeTypes: ["ean13", "ean8", "upc_a"] }}
           onBarcodeScanned={handleBarcodeScanned}
         />
-        <TouchableOpacity style={styles.cancelScanButton} onPress={() => setScanning(false)}>
+        <PressableScale style={styles.cancelScanButton} onPress={() => setScanning(false)}>
           <Text style={styles.cancelScanButtonText}>Annuler le scan</Text>
-        </TouchableOpacity>
+        </PressableScale>
       </View>
     );
   }
@@ -463,12 +464,12 @@ export default function CreateMealScreen() {
               onPress={handleAddSelectedFood}
               style={{ flex: 1 }}
             />
-            <TouchableOpacity
+            <PressableScale
               style={[styles.cancelButton, styles.flexButton]}
               onPress={() => setSelectedFood(null)}
             >
               <Text style={styles.cancelButtonText}>Annuler</Text>
-            </TouchableOpacity>
+            </PressableScale>
           </View>
         </View>
       ) : (
@@ -482,17 +483,18 @@ export default function CreateMealScreen() {
               onSubmitEditing={handleSearch}
               placeholderTextColor={Colors.muted}
             />
-            <TouchableOpacity style={styles.searchButton} onPress={handleSearch}>
+            <PressableScale style={styles.searchButton} onPress={handleSearch}>
+              <GradientFill radius={Radii.button} />
               <Text style={styles.searchButtonText}>Chercher</Text>
-            </TouchableOpacity>
+            </PressableScale>
           </View>
 
           {photoSection}
 
           {Platform.OS !== "web" ? (
-            <TouchableOpacity style={styles.scanButton} onPress={handleOpenScanner}>
+            <PressableScale style={styles.scanButton} onPress={handleOpenScanner}>
               <Text style={styles.scanButtonText}>📷 Scanner un code-barres</Text>
-            </TouchableOpacity>
+            </PressableScale>
           ) : null}
 
           {searching ? (
@@ -505,24 +507,28 @@ export default function CreateMealScreen() {
             contentContainerStyle={{ gap: 8, marginTop: 12 }}
             keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => (
-              <TouchableOpacity style={styles.resultCard} onPress={() => setSelectedFood(item)}>
+              <PressableScale
+                style={styles.resultCard}
+                scaleTo={0.98} // carte large : enfoncement plus discret
+                onPress={() => setSelectedFood(item)}
+              >
                 <Text style={styles.resultName}>{item.name}</Text>
                 <Text style={styles.resultMeta}>
                   {item.brand ? `${item.brand} — ` : ""}
                   {item.caloriesPer100g} kcal / {item.proteinPer100g} g pour 100g
                 </Text>
-              </TouchableOpacity>
+              </PressableScale>
             )}
           />
 
-          <TouchableOpacity
+          <PressableScale
             style={styles.manualToggle}
             onPress={() => setShowManualForm((prev) => !prev)}
           >
             <Text style={styles.manualToggleText}>
               {showManualForm ? "Annuler la saisie manuelle" : "Aliment introuvable ? Saisie manuelle"}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
 
           {showManualForm ? (
             <View style={styles.manualForm}>
@@ -596,9 +602,10 @@ export default function CreateMealScreen() {
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      <TouchableOpacity style={styles.finishButton} onPress={handleFinish}>
+      <PressableScale style={styles.finishButton} onPress={handleFinish}>
+        <GradientFill radius={Radii.button} />
         <Text style={styles.finishButtonText}>Terminer le repas</Text>
-      </TouchableOpacity>
+      </PressableScale>
     </DismissKeyboardView>
   );
 }
@@ -609,7 +616,6 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingTop: 24,
     gap: 10,
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -619,14 +625,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
+    backgroundColor: Colors.surface,
+    padding: 14,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
-    backgroundColor: Colors.surface,
   },
   numericInput: {
     fontFamily: FontFamily.mono,
@@ -644,13 +648,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   cancelButton: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 14,
-    borderRadius: Radius,
-    alignItems: "center",
-    justifyContent: "center",
+    ...Surfaces.buttonSecondary,
   },
   cancelButtonText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -662,25 +660,20 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   searchButton: {
-    backgroundColor: Colors.accent,
-    borderRadius: Radius,
-    paddingHorizontal: 16,
+    backgroundColor: Colors.accent, // couleur de secours sous le dégradé
+    borderRadius: Radii.button,
+    paddingHorizontal: 18,
     justifyContent: "center",
   },
   searchButtonText: {
     fontFamily: FontFamily.bodyBold,
-    color: Colors.bg,
+    color: Colors.onAccent,
     fontSize: 13,
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   scanButton: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 12,
-    borderRadius: Radius,
-    alignItems: "center",
+    ...Surfaces.buttonSecondary,
   },
   scanButtonText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -688,11 +681,9 @@ const styles = StyleSheet.create({
     color: Colors.ink,
   },
   resultCard: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.card,
+    borderRadius: Radii.button,
+    padding: 14,
   },
   resultName: {
     fontFamily: FontFamily.bodySemiBold,
@@ -705,14 +696,11 @@ const styles = StyleSheet.create({
     color: Colors.muted,
     marginTop: 2,
   },
+  // Aliment sélectionné : carte à bordure orange.
   selectedCard: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.accent,
-    borderRadius: Radius,
-    padding: 14,
+    ...Surfaces.card,
+    borderColor: Colors.accent,
+    padding: 16,
     gap: 10,
   },
   selectedName: {
@@ -739,11 +727,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   addedList: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.card,
+    padding: 14,
     gap: 4,
   },
   addedItem: {
@@ -753,18 +738,20 @@ const styles = StyleSheet.create({
   },
   camera: {
     flex: 1,
-    borderRadius: Radius,
+    borderRadius: Radii.card,
+    overflow: "hidden",
   },
   cancelScanButton: {
+    minHeight: ButtonMinHeight,
     backgroundColor: Colors.accent,
-    padding: 14,
-    borderRadius: Radius,
+    borderRadius: Radii.button,
     alignItems: "center",
+    justifyContent: "center",
     marginTop: 12,
   },
   cancelScanButtonText: {
     fontFamily: FontFamily.bodyBold,
-    color: Colors.bg,
+    color: Colors.onAccent,
     fontSize: 15,
     textTransform: "uppercase",
     letterSpacing: 0.4,
@@ -778,13 +765,10 @@ const styles = StyleSheet.create({
   photoSection: {
     gap: 8,
   },
+  // Bouton photo : bouton secondaire à bordure orange.
   photoButton: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
+    ...Surfaces.buttonSecondary,
     borderColor: Colors.accent,
-    padding: 12,
-    borderRadius: Radius,
-    alignItems: "center",
   },
   photoButtonDisabled: {
     opacity: 0.5,
@@ -798,11 +782,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.card,
+    borderRadius: Radii.button,
+    padding: 14,
   },
   analyzingText: {
     flex: 1,
@@ -826,16 +808,19 @@ const styles = StyleSheet.create({
     color: Colors.flame,
     textAlign: "center",
   },
+  // Bouton principal "Terminer le repas" : dégradé (GradientFill) + halo orange.
   finishButton: {
-    backgroundColor: Colors.flame,
-    padding: 14,
-    borderRadius: Radius,
+    minHeight: ButtonMinHeight,
+    backgroundColor: Colors.accent, // couleur de secours sous le dégradé
+    boxShadow: Shadows.accent,
+    borderRadius: Radii.button,
     alignItems: "center",
+    justifyContent: "center",
     marginTop: 12,
   },
   finishButtonText: {
     fontFamily: FontFamily.bodyBold,
-    color: Colors.bg,
+    color: Colors.onAccent,
     fontSize: 16,
     textTransform: "uppercase",
     letterSpacing: 0.6,

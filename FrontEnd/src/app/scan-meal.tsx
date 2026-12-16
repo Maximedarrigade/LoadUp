@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
+import { View, Text, TextInput, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { createMeal, addMealIngredient, getMealsByDate, DayMeals } from "@/api/meals";
 import { getNutritionProfile, Goal } from "@/api/nutritionProfile";
@@ -9,7 +9,8 @@ import { takePendingPhoto } from "@/store/pendingPhoto";
 import PhotoMealReview, { PhotoItem, itemTotals, newPhotoItemKey } from "@/components/PhotoMealReview";
 import MealGoalFeedback, { MacroTotals } from "@/components/MealGoalFeedback";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius, AccentBorderWidth } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 type Step = "idle" | "analyzing" | "review" | "saved";
 
@@ -228,9 +229,9 @@ export default function ScanMealScreen() {
             onPress={handleRetake}
             disabled={remainingToday === 0}
           />
-          <TouchableOpacity style={styles.secondaryButton} onPress={leaveScreen}>
+          <PressableScale style={styles.secondaryButton} onPress={leaveScreen}>
             <Text style={styles.secondaryButtonText}>Retour</Text>
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       ) : null}
 
@@ -295,14 +296,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   analyzingBox: {
+    ...Surfaces.card,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
     padding: 14,
+    borderRadius: Radii.button,
   },
   analyzingText: {
     fontFamily: FontFamily.body,
@@ -320,13 +319,10 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   limitCard: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.flame,
-    borderRadius: Radius,
+    // Limite atteinte : carte à bordure ambre.
+    ...Surfaces.card,
     padding: 12,
+    borderColor: Colors.flameBorder,
   },
   limitText: {
     fontFamily: FontFamily.body,
@@ -334,14 +330,12 @@ const styles = StyleSheet.create({
     color: Colors.ink,
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
     backgroundColor: Colors.surface,
+    padding: 14,
   },
   error: {
     fontFamily: FontFamily.bodyMedium,
@@ -349,12 +343,8 @@ const styles = StyleSheet.create({
     color: Colors.flame,
   },
   secondaryButton: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 12,
-    borderRadius: Radius,
-    alignItems: "center",
+    // Bouton secondaire : fond transparent + bordure claire.
+    ...Surfaces.buttonSecondary,
   },
   secondaryButtonText: {
     fontFamily: FontFamily.bodySemiBold,
