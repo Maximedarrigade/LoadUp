@@ -21,7 +21,8 @@ export const Colors = {
 
   // Teintes d'accent translucides.
   accentSoft: "rgba(255,69,32,0.16)", // pastille de l'onglet actif, chips sélectionnés
-  glow: "rgba(255,69,32,0.22)", // lueur radiale en haut à droite des écrans
+  flameSoft: "rgba(255,176,32,0.10)", // fond de la pastille de série (streak)
+  flameBorder: "rgba(255,176,32,0.28)", // contour de la pastille de série
 
   // Texte posé sur le dégradé orange (foncé pour rester lisible).
   onAccent: "#12110F",

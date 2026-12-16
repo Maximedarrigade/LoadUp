@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Colors, FontFamily, Radius } from "@/theme";
+import { Colors, FontFamily, Surfaces } from "@/theme";
+import AnimatedNumber from "@/components/ui/AnimatedNumber";
 
 type StreakBadgeProps = {
   currentStreak: number;
@@ -19,7 +20,8 @@ export default function StreakBadge({ currentStreak }: StreakBadgeProps) {
     <View style={styles.container}>
       <Ionicons name="flame" size={18} color={Colors.flame} />
       <Text style={styles.text}>
-        <Text style={styles.count}>{currentStreak}</Text> jour{currentStreak > 1 ? "s" : ""}{" "}
+        {/* Le nombre de jours défile jusqu'à sa valeur à l'ouverture. */}
+        <AnimatedNumber value={currentStreak} style={styles.count} /> jour{currentStreak > 1 ? "s" : ""}{" "}
         consécutif{currentStreak > 1 ? "s" : ""}
       </Text>
     </View>
@@ -32,16 +34,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     alignSelf: "flex-start",
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: Radius,
+    // Iron Log 2.0 : pastille en pilule, teintée ambre (couleur "flamme" de la série).
+    ...Surfaces.chip,
+    backgroundColor: Colors.flameSoft,
+    borderColor: Colors.flameBorder,
     marginBottom: 16,
   },
   emptyContainer: {
-    borderColor: Colors.line,
+    backgroundColor: Colors.surface2,
+    borderColor: Colors.border,
   },
   text: {
     fontFamily: FontFamily.bodySemiBold,

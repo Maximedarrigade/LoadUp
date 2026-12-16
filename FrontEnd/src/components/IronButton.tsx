@@ -8,14 +8,16 @@ type IronButtonProps = {
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
-  variant?: "primary" | "outline";
+  /** "dark" : bouton sombre, à utiliser posé sur une carte en dégradé orange. */
+  variant?: "primary" | "outline" | "dark";
   style?: StyleProp<ViewStyle>;
 };
 
 /**
  * Bouton Iron Log 2.0 (mêmes props et même comportement qu'en v1, seul le look change) :
  * - "primary" : dégradé orange → ambre, texte foncé, petit halo orange ;
- * - "outline" : bouton secondaire, fond transparent et bordure claire.
+ * - "outline" : bouton secondaire, fond transparent et bordure claire ;
+ * - "dark" : fond quasi noir, pour rester visible sur une carte en dégradé.
  * Hauteur mini 52 px, rayon 16 px, et il s'enfonce légèrement quand on appuie.
  */
 export default function IronButton({
@@ -27,12 +29,13 @@ export default function IronButton({
   style,
 }: IronButtonProps) {
   const isPrimary = variant === "primary";
+  const isDark = variant === "dark";
 
   return (
     <PressableScale
       style={[
         styles.base,
-        isPrimary ? styles.primary : styles.outline,
+        isPrimary ? styles.primary : isDark ? styles.dark : styles.outline,
         disabled && styles.disabled,
         style,
       ]}
@@ -69,6 +72,9 @@ const styles = StyleSheet.create({
   },
   outline: {
     ...Surfaces.buttonSecondary,
+  },
+  dark: {
+    backgroundColor: Colors.onAccent,
   },
   disabled: {
     opacity: 0.5,
