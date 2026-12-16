@@ -99,10 +99,25 @@ export async function getExerciseHistory(req: Request, res: Response) {
       return res.status(404).json({ error: "Exercice introuvable." });
     }
 
+    // ?scope=all : historique regroupé de ce mouvement à travers TOUS les programmes de
+    // l'utilisateur connecté (même exercice du catalogue). L'identifiant du catalogue est
+    // partagé entre tous les utilisateurs : on ne garde donc que les exercices des programmes
+    // de l'utilisateur déduit du token, jamais d'un paramètre. Sans scope (ou exercice saisi
+    // à la main, sans catalogue), comportement inchangé : cet exercice du programme seulement.
+    let exerciseIds = [exerciseId];
+    if (req.query.scope === "all" && exercise.exerciseLibraryId) {
+      const siblings = await prisma.programExercise.findMany({
+        where: { exerciseLibraryId: exercise.exerciseLibraryId, programDay: { program: { userId } } },
+        select: { id: true },
+      });
+      exerciseIds = siblings.map((sibling) => sibling.id);
+    }
+
     const [logs, sets] = await Promise.all([
-      prisma.workoutLog.findMany({ where: { programExerciseId: exerciseId } }),
+      prisma.workoutLog.findMany({ where: { programExerciseId: { in: exerciseIds } } }),
       prisma.workoutSet.findMany({
-        where: { programExerciseId: exerciseId },
+        // Double garde : les séries doivent aussi appartenir à une séance de l'utilisateur.
+        where: { programExerciseId: { in: exerciseIds }, session: { userId } },
         include: { session: { select: { startedAt: true } } },
         orderBy: { setIndex: "asc" },
       }),
