@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TextInput, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import SectionLabel from "@/components/SectionLabel";
 import type { WorkoutSet } from "@/api/workouts";
 import type { QueueExercise } from "@/store/activeWorkout";
-import { Colors, FontFamily, Radius } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 type SessionSetsRecapProps = {
   queue: QueueExercise[];
@@ -113,25 +114,26 @@ export default function SessionSetsRecap({ queue, sets, onSave }: SessionSetsRec
                   </View>
                   {error ? <Text style={styles.error}>{error}</Text> : null}
                   <View style={styles.editActions}>
-                    <TouchableOpacity style={styles.cancelButton} onPress={cancelEditing} disabled={saving}>
+                    <PressableScale style={styles.cancelButton} onPress={cancelEditing} disabled={saving}>
                       <Text style={styles.cancelButtonText}>Annuler</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
+                    </PressableScale>
+                    <PressableScale
                       style={styles.saveButton}
                       onPress={() => saveEditing(set)}
                       disabled={saving}
                     >
                       <Text style={styles.saveButtonText}>{saving ? "…" : "Enregistrer"}</Text>
-                    </TouchableOpacity>
+                    </PressableScale>
                   </View>
                 </View>
               );
             }
 
             return (
-              <TouchableOpacity
+              <PressableScale
                 key={key}
                 style={styles.row}
+                scaleTo={0.98} // ligne large : enfoncement plus discret
                 onPress={() => startEditing(set)}
                 disabled={saving}
               >
@@ -140,7 +142,7 @@ export default function SessionSetsRecap({ queue, sets, onSave }: SessionSetsRec
                   {formatWeight(set.weightUsed)} kg × {set.repsDone}
                 </Text>
                 <Ionicons name="pencil" size={14} color={Colors.muted} />
-              </TouchableOpacity>
+              </PressableScale>
             );
           })}
         </View>
@@ -173,12 +175,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    ...Surfaces.card,
+    borderRadius: Radii.md,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
   },
   rowEditing: {
     flexDirection: "column",
@@ -206,15 +206,13 @@ const styles = StyleSheet.create({
   editInput: {
     flex: 1,
     minWidth: 0,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
+    ...Surfaces.input,
+    borderRadius: Radii.sm,
     paddingVertical: 6,
     paddingHorizontal: 8,
     fontFamily: FontFamily.monoBold,
     fontSize: 16,
     color: Colors.ink,
-    backgroundColor: Colors.bg,
     textAlign: "center",
   },
   unit: {
@@ -234,13 +232,9 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   cancelButton: {
+    ...Surfaces.buttonSecondary,
     flex: 1,
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    paddingVertical: 8,
-    borderRadius: Radius,
-    alignItems: "center",
+    minHeight: 44, // bouton compact, dans une ligne du récapitulatif
   },
   cancelButtonText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -249,14 +243,15 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     flex: 1,
+    minHeight: 44,
     backgroundColor: Colors.accent,
-    paddingVertical: 8,
-    borderRadius: Radius,
+    borderRadius: Radii.button,
     alignItems: "center",
+    justifyContent: "center",
   },
   saveButtonText: {
     fontFamily: FontFamily.bodyBold,
     fontSize: 14,
-    color: Colors.bg,
+    color: Colors.onAccent,
   },
 });
