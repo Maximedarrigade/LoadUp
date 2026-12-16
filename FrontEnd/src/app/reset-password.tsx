@@ -4,7 +4,7 @@ import { useLocalSearchParams, router } from "expo-router";
 import { resetPassword } from "@/api/auth";
 import IronButton from "@/components/IronButton";
 import { authErrorMessage } from "@/utils/authError";
-import { Colors, FontFamily, Radius } from "@/theme";
+import { Colors, FontFamily, Surfaces } from "@/theme";
 
 export default function ResetPasswordScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
@@ -83,7 +83,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
     gap: 12,
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -94,14 +93,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
     backgroundColor: Colors.surface,
+    padding: 14,
   },
   error: {
     fontFamily: FontFamily.bodyMedium,
