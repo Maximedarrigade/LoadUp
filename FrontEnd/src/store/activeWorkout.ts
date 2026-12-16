@@ -24,6 +24,9 @@ export type ActiveWorkout = {
   // Prochaine série à faire. exerciseIndex === queue.length : toutes les séries sont faites.
   exerciseIndex: number;
   setIndex: number;
+  // Heure de début de la séance (ISO). Optionnelle : absente pour une séance démarrée avant
+  // l'écran de bilan ; elle est alors reprise de l'API au rechargement de la séance.
+  startedAt?: string;
 };
 
 const STORAGE_KEY = "activeWorkout";

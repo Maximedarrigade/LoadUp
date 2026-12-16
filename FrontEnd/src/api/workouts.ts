@@ -58,6 +58,11 @@ export async function saveWorkoutSet(
   return response.data;
 }
 
+// Annule la validation d'une série (re-tap sur ✓). Refusé par l'API une fois la séance terminée.
+export async function deleteWorkoutSet(sessionId: string, programExerciseId: string, setIndex: number) {
+  await api.delete(`/sessions/${sessionId}/sets/${programExerciseId}/${setIndex}`);
+}
+
 export async function finishWorkoutSession(sessionId: string) {
   const response = await api.post(`/sessions/${sessionId}/finish`);
   return response.data;

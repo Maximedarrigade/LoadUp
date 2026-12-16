@@ -12,3 +12,10 @@ export const workoutSetSchema = z.object({
   // Absent lors d'une correction de poids/reps : le ressenti déjà enregistré est conservé.
   feeling: z.enum(["easy", "normal", "hard"], { error: "Ressenti invalide." }).optional(),
 });
+
+// Paramètres d'URL de la suppression d'une série (annulation d'une validation pendant la séance).
+// Mêmes bornes que pour l'enregistrement d'une série.
+export const deleteWorkoutSetParamsSchema = z.object({
+  programExerciseId: z.string().min(1, "L'exercice est requis.").max(100),
+  setIndex: z.coerce.number().int().min(1, "Numéro de série invalide.").max(100, "Numéro de série invalide."),
+});
