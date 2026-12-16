@@ -10,6 +10,7 @@ import IronButton from "@/components/IronButton";
 import ExerciseThumbnail from "@/components/ExerciseThumbnail";
 import PressableScale from "@/components/ui/PressableScale";
 import Reveal from "@/components/ui/Reveal";
+import { bodyPartLabels } from "@/utils/bodyParts";
 import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 type LastPerformance = { weightUsed: number; repsDone: number } | null;
@@ -70,7 +71,8 @@ export default function StartDayScreen() {
   const muscleGroups = useMemo(() => {
     const groups = new Set<string>();
     queue.forEach((exercise) => exercise.bodyParts?.forEach((part) => groups.add(part)));
-    return Array.from(groups).join(" · ");
+    // Affichés en français (ex. "chest" → "Pectoraux"), sans doublon après traduction.
+    return bodyPartLabels(groups).join(" · ");
   }, [queue]);
 
   async function handleStart() {

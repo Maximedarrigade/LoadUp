@@ -18,6 +18,7 @@ import { useExerciseSelectionStore } from "@/store/exerciseSelectionStore";
 import ExerciseThumbnail from "@/components/ExerciseThumbnail";
 import PressableScale from "@/components/ui/PressableScale";
 import GradientFill from "@/components/ui/GradientFill";
+import { bodyPartLabel, equipmentLabel } from "@/utils/bodyParts";
 import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 // La liste n'affiche que des miniatures statiques (quelques Ko) : un GIF animé pèse
@@ -42,8 +43,9 @@ const ExerciseRow = memo(function ExerciseRow({
           {libraryExerciseName(item)}
         </Text>
         <Text style={styles.cardMeta}>
-          {item.bodyParts.join(", ")}
-          {item.equipments.length ? ` — ${item.equipments.join(", ")}` : ""}
+          {/* Groupes musculaires et matériel traduits à l'affichage (valeurs en anglais en base). */}
+          {item.bodyParts.map(bodyPartLabel).join(", ")}
+          {item.equipments.length ? ` — ${item.equipments.map(equipmentLabel).join(", ")}` : ""}
         </Text>
       </View>
     </PressableScale>
@@ -65,7 +67,10 @@ export default function ExerciseLibraryScreen() {
 
   useEffect(() => {
     getExerciseLibraryBodyParts()
-      .then(setBodyParts)
+      // Tri alphabétique sur le libellé français affiché (l'API trie sur l'anglais).
+      .then((parts) =>
+        setBodyParts([...parts].sort((a, b) => bodyPartLabel(a).localeCompare(bodyPartLabel(b), "fr")))
+      )
       .catch((error) => console.error(error));
   }, []);
 
@@ -154,7 +159,8 @@ export default function ExerciseLibraryScreen() {
                 style={[styles.filterChipText, isActive && styles.filterChipTextActive]}
                 numberOfLines={1}
               >
-                {item}
+                {/* Libellé en français ; la valeur brute (anglais) reste celle envoyée à l'API. */}
+                {bodyPartLabel(item)}
               </Text>
             </PressableScale>
           );
