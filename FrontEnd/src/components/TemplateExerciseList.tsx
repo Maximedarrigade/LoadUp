@@ -2,7 +2,7 @@ import { View, Text, StyleSheet } from "react-native";
 import type { TemplateExercise } from "@/api/templates";
 import ExerciseThumbnail from "@/components/ExerciseThumbnail";
 import { libraryExerciseName } from "@/utils/exerciseName";
-import { Colors, FontFamily, Radius } from "@/theme";
+import { Colors, FontFamily, Radii } from "@/theme";
 
 /** Aperçu des exercices d'une séance prête : miniature, nom, séries × reps · repos. */
 export default function TemplateExerciseList({ exercises }: { exercises: TemplateExercise[] }) {
@@ -47,14 +47,15 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   row: {
+    // Ligne d'exercice : bloc clair posé sur la carte du modèle.
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: Colors.bg,
     borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
     padding: 6,
+    backgroundColor: Colors.surface2,
+    borderColor: Colors.border,
+    borderRadius: Radii.md,
   },
   name: {
     flex: 1,
@@ -82,7 +83,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.muted,
     borderLeftWidth: 2,
-    borderLeftColor: Colors.flame,
     paddingLeft: 10,
     marginBottom: 16,
   },

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { View, Text, ActivityIndicator, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import Sortable from "react-native-sortables";
 import { useLocalSearchParams, router, useFocusEffect } from "expo-router";
@@ -8,7 +8,9 @@ import { getProgramById, deleteProgram, deleteProgramExercise, reorderProgramExe
 import ExerciseThumbnail from "@/components/ExerciseThumbnail";
 import { programExerciseName } from "@/utils/exerciseName";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius, AccentBorderWidth } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import Reveal from "@/components/ui/Reveal";
+import { Colors, FontFamily, Radii, Surfaces, ButtonMinHeight } from "@/theme";
 
 type Exercise = {
   id: string;
@@ -111,18 +113,18 @@ export default function ProgramDetailScreen() {
             Supprimer "{programExerciseName(exercise)}" ?
           </Text>
           <View style={styles.confirmActionsSmall}>
-            <TouchableOpacity
+            <PressableScale
               style={styles.cancelButtonSmall}
               onPress={() => setConfirmingExerciseId(null)}
             >
               <Text style={styles.cancelButtonText}>Annuler</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </PressableScale>
+            <PressableScale
               style={styles.confirmButtonSmall}
               onPress={() => handleDeleteExercise(exercise.id)}
             >
               <Text style={styles.confirmButtonText}>Confirmer</Text>
-            </TouchableOpacity>
+            </PressableScale>
           </View>
         </View>
       ) : (
@@ -148,7 +150,7 @@ export default function ProgramDetailScreen() {
               </Text>
             </View>
             <View style={styles.exerciseIcons}>
-              <TouchableOpacity
+              <PressableScale
                 style={styles.iconButtonSmall}
                 onPress={() =>
                   router.push({
@@ -165,17 +167,17 @@ export default function ProgramDetailScreen() {
                 }
               >
                 <Ionicons name="pencil" size={16} color={Colors.ink} />
-              </TouchableOpacity>
-              <TouchableOpacity
+              </PressableScale>
+              <PressableScale
                 style={styles.iconButtonSmall}
                 onPress={() => setConfirmingExerciseId(exercise.id)}
               >
                 <Ionicons name="trash" size={16} color={Colors.accent} />
-              </TouchableOpacity>
+              </PressableScale>
             </View>
           </View>
 
-          <TouchableOpacity
+          <PressableScale
             style={styles.progressLink}
             onPress={() =>
               router.push({
@@ -185,7 +187,7 @@ export default function ProgramDetailScreen() {
             }
           >
             <Text style={styles.progressLinkText}>Voir la progression →</Text>
-          </TouchableOpacity>
+          </PressableScale>
         </>
       )}
     </View>
@@ -209,10 +211,13 @@ export default function ProgramDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{program.name}</Text>
-      {program.description ? (
-        <Text style={styles.description}>{program.description}</Text>
-      ) : null}
+      {/* Iron Log 2.0 : les blocs apparaissent les uns après les autres. */}
+      <Reveal index={0}>
+        <Text style={styles.title}>{program.name}</Text>
+        {program.description ? (
+          <Text style={styles.description}>{program.description}</Text>
+        ) : null}
+      </Reveal>
 
       {confirmingDelete ? (
         <View style={styles.confirmBox}>
@@ -220,20 +225,20 @@ export default function ProgramDetailScreen() {
             Supprimer "{program.name}" ? Cette action est irréversible.
           </Text>
           <View style={styles.confirmActions}>
-            <TouchableOpacity
+            <PressableScale
               style={styles.cancelButton}
               onPress={() => setConfirmingDelete(false)}
             >
               <Text style={styles.cancelButtonText}>Annuler</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.confirmButton} onPress={handleConfirmDelete}>
+            </PressableScale>
+            <PressableScale style={styles.confirmButton} onPress={handleConfirmDelete}>
               <Text style={styles.confirmButtonText}>Confirmer</Text>
-            </TouchableOpacity>
+            </PressableScale>
           </View>
         </View>
       ) : (
         <View style={styles.actionsRow}>
-          <TouchableOpacity
+          <PressableScale
             style={styles.iconButton}
             onPress={() =>
               router.push({
@@ -247,25 +252,27 @@ export default function ProgramDetailScreen() {
             }
           >
             <Ionicons name="pencil" size={20} color={Colors.ink} />
-          </TouchableOpacity>
+          </PressableScale>
 
-          <TouchableOpacity
+          <PressableScale
             style={styles.iconButton}
             onPress={() => setConfirmingDelete(true)}
           >
             <Ionicons name="trash" size={20} color={Colors.accent} />
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       )}
 
-      <TouchableOpacity
+      <Reveal index={1}>
+      <PressableScale
         style={styles.addDayButton}
         onPress={() =>
           router.push({ pathname: "/create-day", params: { programId: program.id } })
         }
       >
         <Text style={styles.addDayButtonText}>+ Ajouter un jour</Text>
-      </TouchableOpacity>
+      </PressableScale>
+      </Reveal>
 
       {reorderError ? <Text style={styles.reorderError}>{reorderError}</Text> : null}
 
@@ -276,8 +283,8 @@ export default function ProgramDetailScreen() {
         {program.days.length === 0 ? (
           <Text style={styles.emptyText}>Aucun jour dans ce programme.</Text>
         ) : null}
-        {program.days.map((day) => (
-          <View key={day.id}>
+        {program.days.map((day, dayIndex) => (
+          <Reveal key={day.id} index={2 + dayIndex}>
             <Text style={styles.dayTitle}>{day.name}</Text>
 
             <IronButton
@@ -322,15 +329,15 @@ export default function ProgramDetailScreen() {
               </View>
             ) : null}
 
-            <TouchableOpacity
+            <PressableScale
               style={styles.addExerciseButton}
               onPress={() =>
                 router.push({ pathname: "/create-exercise", params: { dayId: day.id } })
               }
             >
               <Text style={styles.addExerciseButtonText}>+ Ajouter un exercice</Text>
-            </TouchableOpacity>
-          </View>
+            </PressableScale>
+          </Reveal>
         ))}
       </Animated.ScrollView>
     </View>
@@ -342,13 +349,11 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
     paddingTop: 24,
-    backgroundColor: Colors.bg,
   },
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -368,19 +373,14 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   iconButton: {
+    ...Surfaces.iconButton,
     padding: 10,
-    borderRadius: Radius,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
   },
   confirmBox: {
-    marginTop: 16,
-    padding: 12,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
+    ...Surfaces.card,
     borderColor: Colors.accent,
-    borderRadius: Radius,
+    marginTop: 16,
+    padding: 16,
   },
   confirmText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -393,13 +393,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   cancelButton: {
+    ...Surfaces.buttonSecondary,
     flex: 1,
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 10,
-    borderRadius: Radius,
-    alignItems: "center",
   },
   cancelButtonText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -408,23 +403,20 @@ const styles = StyleSheet.create({
   },
   confirmButton: {
     flex: 1,
+    minHeight: ButtonMinHeight,
     backgroundColor: Colors.accent,
-    padding: 10,
-    borderRadius: Radius,
+    borderRadius: Radii.button,
     alignItems: "center",
+    justifyContent: "center",
   },
   confirmButtonText: {
     fontFamily: FontFamily.bodyBold,
     fontSize: 14,
-    color: Colors.bg,
+    color: Colors.onAccent,
   },
+  // Bouton secondaire : fond transparent + bordure claire.
   addDayButton: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 12,
-    borderRadius: Radius,
-    alignItems: "center",
+    ...Surfaces.buttonSecondary,
     marginTop: 16,
   },
   addDayButtonText: {
@@ -445,13 +437,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   exerciseCard: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.accent,
-    padding: 12,
-    borderRadius: Radius,
+    ...Surfaces.card,
+    padding: 14,
   },
   exerciseList: {
     marginBottom: 8,
@@ -475,11 +462,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   iconButtonSmall: {
+    ...Surfaces.iconButton,
     padding: 6,
-    borderRadius: Radius,
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
+    borderRadius: Radii.sm,
   },
   exerciseName: {
     fontFamily: FontFamily.bodySemiBold,
@@ -511,28 +496,20 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   cancelButtonSmall: {
+    ...Surfaces.buttonSecondary,
     flex: 1,
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 8,
-    borderRadius: Radius,
-    alignItems: "center",
+    minHeight: 44, // bouton compact, à l'intérieur d'une carte d'exercice
   },
   confirmButtonSmall: {
     flex: 1,
+    minHeight: 44,
     backgroundColor: Colors.accent,
-    padding: 8,
-    borderRadius: Radius,
+    borderRadius: Radii.button,
     alignItems: "center",
+    justifyContent: "center",
   },
   addExerciseButton: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 10,
-    borderRadius: Radius,
-    alignItems: "center",
+    ...Surfaces.buttonSecondary,
     marginTop: 4,
   },
   addExerciseButtonText: {

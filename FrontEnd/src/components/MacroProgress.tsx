@@ -1,6 +1,9 @@
-import { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { Colors, FontFamily } from "@/theme";
+import { useEffect, useState } from "react";
+import { View, Text, StyleSheet } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming, Easing } from "react-native-reanimated";
+import GradientFill from "@/components/ui/GradientFill";
+import PressableScale from "@/components/ui/PressableScale";
+import { Colors, FontFamily, Motion, Radii, Surfaces } from "@/theme";
 import { MIXED_FOODS_NOTE } from "@/constants/macroFoods";
 
 type Props = {
@@ -12,12 +15,27 @@ type Props = {
   foods?: readonly string[];
 };
 
-/** Barre de progression d'un macro : consommé du jour / cible, avec le reste à consommer. */
+/**
+ * Barre de progression d'un macro : consommé du jour / cible, avec le reste à consommer.
+ * Iron Log 2.0 : la barre se remplit depuis zéro à l'ouverture (en dégradé, ou ambre si
+ * l'objectif est dépassé). Remplissage immédiat si "Réduire les animations" est activé.
+ */
 export default function MacroProgress({ label, consumed, target, unit, foods }: Props) {
   const [showFoods, setShowFoods] = useState(false);
   const ratio = target > 0 ? consumed / target : 0;
   const over = consumed > target;
   const remaining = Math.abs(target - consumed);
+
+  // Part remplie (0 → 1), animée à chaque changement de valeur.
+  const fill = useSharedValue(0);
+  useEffect(() => {
+    fill.value = withTiming(Math.min(ratio, 1), {
+      duration: Motion.fillDuration,
+      easing: Easing.out(Easing.cubic),
+      reduceMotion: Motion.reduceMotion,
+    });
+  }, [ratio]);
+  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
 
   return (
     <View style={styles.container}>
@@ -28,21 +46,18 @@ export default function MacroProgress({ label, consumed, target, unit, foods }: 
         </Text>
       </View>
       <View style={styles.track}>
-        <View
-          style={[
-            styles.fill,
-            { width: `${Math.min(ratio, 1) * 100}%`, backgroundColor: over ? Colors.flame : Colors.accent },
-          ]}
-        />
+        <Animated.View style={[styles.fill, over && styles.fillOver, fillStyle]}>
+          {over ? null : <GradientFill radius={Radii.pill} />}
+        </Animated.View>
       </View>
       <View style={styles.row}>
         <Text style={[styles.remaining, over && { color: Colors.flame }]}>
           {over ? `+${remaining} ${unit} au-dessus` : `Reste ${remaining} ${unit}`}
         </Text>
         {foods ? (
-          <TouchableOpacity onPress={() => setShowFoods((prev) => !prev)} hitSlop={8}>
+          <PressableScale onPress={() => setShowFoods((prev) => !prev)} hitSlop={8}>
             <Text style={styles.foodsToggle}>Où en trouver ? {showFoods ? "▴" : "▾"}</Text>
-          </TouchableOpacity>
+          </PressableScale>
         ) : null}
       </View>
       {foods && showFoods ? (
@@ -86,15 +101,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.muted,
   },
+  // Rail arrondi ; la partie remplie porte le dégradé principal.
   track: {
-    height: 6,
+    height: 8,
+    borderRadius: Radii.pill,
     backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
     overflow: "hidden",
   },
   fill: {
     height: "100%",
+    borderRadius: Radii.pill,
+    backgroundColor: Colors.accent, // couleur de secours sous le dégradé
+  },
+  // Objectif dépassé : ambre plein.
+  fillOver: {
+    backgroundColor: Colors.flame,
   },
   remaining: {
     fontFamily: FontFamily.mono,
@@ -110,7 +131,8 @@ const styles = StyleSheet.create({
   foodsBox: {
     backgroundColor: Colors.surface2,
     borderWidth: 1,
-    borderColor: Colors.line,
+    borderColor: Colors.border,
+    borderRadius: Radii.md,
     padding: 10,
     gap: 8,
     marginTop: 2,
@@ -124,10 +146,11 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.body,
     fontSize: 12,
     color: Colors.ink,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    // Pastille (chip) à arrondi complet.
+    ...Surfaces.chip,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    overflow: "hidden",
   },
   mixedNote: {
     fontFamily: FontFamily.body,

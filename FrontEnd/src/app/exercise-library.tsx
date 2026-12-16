@@ -3,7 +3,6 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   FlatList,
   ActivityIndicator,
   StyleSheet,
@@ -17,7 +16,9 @@ import {
 import { libraryExerciseName } from "@/utils/exerciseName";
 import { useExerciseSelectionStore } from "@/store/exerciseSelectionStore";
 import ExerciseThumbnail from "@/components/ExerciseThumbnail";
-import { Colors, FontFamily, Radius } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import GradientFill from "@/components/ui/GradientFill";
+import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 // La liste n'affiche que des miniatures statiques (quelques Ko) : un GIF animé pèse
 // ~2 Mo décodé, et en monter des dizaines pendant le scroll saturait Safari iOS.
@@ -30,7 +31,11 @@ const ExerciseRow = memo(function ExerciseRow({
   onSelect: (exercise: LibraryExercise) => void;
 }) {
   return (
-    <TouchableOpacity style={styles.card} onPress={() => onSelect(item)}>
+    <PressableScale
+      style={styles.card}
+      scaleTo={0.98} // ligne large : enfoncement plus discret
+      onPress={() => onSelect(item)}
+    >
       <ExerciseThumbnail exerciseId={item.id} gifUrl={item.gifUrl} size={56} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.cardName, item.nameFr ? null : styles.cardNameEnglish]}>
@@ -41,7 +46,7 @@ const ExerciseRow = memo(function ExerciseRow({
           {item.equipments.length ? ` — ${item.equipments.join(", ")}` : ""}
         </Text>
       </View>
-    </TouchableOpacity>
+    </PressableScale>
   );
 });
 
@@ -139,18 +144,19 @@ export default function ExerciseLibraryScreen() {
         {bodyParts.map((item) => {
           const isActive = activeBodyPart === item;
           return (
-            <TouchableOpacity
+            <PressableScale
               key={item}
               style={[styles.filterChip, isActive && styles.filterChipActive]}
               onPress={() => setActiveBodyPart(isActive ? null : item)}
             >
+              {isActive ? <GradientFill radius={Radii.pill} /> : null}
               <Text
                 style={[styles.filterChipText, isActive && styles.filterChipTextActive]}
                 numberOfLines={1}
               >
                 {item}
               </Text>
-            </TouchableOpacity>
+            </PressableScale>
           );
         })}
       </View>
@@ -184,7 +190,6 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
     paddingTop: 24,
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -194,14 +199,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   searchInput: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
     backgroundColor: Colors.surface,
+    padding: 14,
   },
   filtersWrap: {
     flexDirection: "row",
@@ -210,18 +213,16 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   filterChip: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: Radius,
+    // Filtres par muscle : pastilles ; la pastille active porte le dégradé.
+    ...Surfaces.chip,
     justifyContent: "center",
     alignItems: "center",
+    paddingVertical: 10,
+    paddingHorizontal: 14,
   },
   filterChipActive: {
     backgroundColor: Colors.accent,
-    borderColor: Colors.accent,
+    borderColor: "transparent",
   },
   filterChipText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -230,17 +231,15 @@ const styles = StyleSheet.create({
     textTransform: "capitalize",
   },
   filterChipTextActive: {
-    color: Colors.bg,
+    color: Colors.onAccent,
   },
   card: {
+    ...Surfaces.card,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 10,
+    borderRadius: Radii.button,
+    padding: 12,
   },
   cardName: {
     fontFamily: FontFamily.bodySemiBold,

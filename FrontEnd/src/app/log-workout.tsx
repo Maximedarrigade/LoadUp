@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, Keyboard, ScrollView, StyleSheet } from "react-native";
+import { View, Text, TextInput, Keyboard, ScrollView, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import {
   finishWorkoutSession,
@@ -22,7 +22,9 @@ import IronButton from "@/components/IronButton";
 import SessionSetsRecap from "@/components/SessionSetsRecap";
 import FeelingSelector from "@/components/FeelingSelector";
 import { confirmAction } from "@/utils/confirm";
-import { Colors, FontFamily, Radius } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import Reveal from "@/components/ui/Reveal";
+import { Colors, FontFamily, Surfaces } from "@/theme";
 
 type Phase = "loading" | "missing" | "set" | "resting" | "exerciseDone" | "finish";
 
@@ -349,18 +351,21 @@ export default function LogWorkoutScreen() {
   return (
     <DismissKeyboardView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <Text style={styles.progressLabel}>
-          Exercice {workout.exerciseIndex + 1}/{workout.queue.length}
-        </Text>
-        <ExerciseGif gifUrl={current.gifUrl} size={120} />
-        <Text style={styles.exerciseName}>{current.name}</Text>
-        <Text style={styles.setCounter}>
-          Série {workout.setIndex}/{current.targetSets}
-        </Text>
+        {/* Iron Log 2.0 : les blocs apparaissent en cascade à l'ouverture de l'écran. */}
+        <Reveal index={0} style={styles.centerBlock}>
+          <Text style={styles.progressLabel}>
+            Exercice {workout.exerciseIndex + 1}/{workout.queue.length}
+          </Text>
+          <ExerciseGif gifUrl={current.gifUrl} size={120} />
+          <Text style={styles.exerciseName}>{current.name}</Text>
+          <Text style={styles.setCounter}>
+            Série {workout.setIndex}/{current.targetSets}
+          </Text>
+        </Reveal>
 
         {suggestion?.message ? <Text style={styles.suggestion}>{suggestion.message}</Text> : null}
 
-        <View style={styles.inputsRow}>
+        <Reveal index={1} style={styles.inputsRow}>
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Poids (kg)</Text>
             <TextInput
@@ -388,9 +393,11 @@ export default function LogWorkoutScreen() {
               onSubmitEditing={() => Keyboard.dismiss()}
             />
           </View>
-        </View>
+        </Reveal>
 
-        <FeelingSelector value={feeling} onChange={setFeeling} />
+        <Reveal index={2} style={styles.fullWidth}>
+          <FeelingSelector value={feeling} onChange={setFeeling} />
+        </Reveal>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -401,9 +408,9 @@ export default function LogWorkoutScreen() {
           style={styles.fullWidth}
         />
 
-        <TouchableOpacity onPress={handleFinishEarly} hitSlop={8}>
+        <PressableScale onPress={handleFinishEarly} hitSlop={8}>
           <Text style={styles.finishEarlyText}>Terminer la séance maintenant</Text>
-        </TouchableOpacity>
+        </PressableScale>
 
         {recap}
       </ScrollView>
@@ -414,7 +421,6 @@ export default function LogWorkoutScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: Colors.bg,
   },
   scrollContent: {
     flexGrow: 1,
@@ -429,7 +435,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 24,
     gap: 16,
-    backgroundColor: Colors.bg,
+  },
+  // Bloc centré (n° d'exercice, animation, nom, série) : même espacement que l'écran.
+  centerBlock: {
+    alignItems: "center",
+    gap: 16,
   },
   progressLabel: {
     fontFamily: FontFamily.mono,
@@ -484,14 +494,12 @@ const styles = StyleSheet.create({
     color: Colors.muted,
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
+    backgroundColor: Colors.surface,
+    padding: 14,
     fontFamily: FontFamily.monoBold,
     fontSize: 22,
     color: Colors.ink,
-    backgroundColor: Colors.surface,
     textAlign: "center",
   },
   fullWidth: {

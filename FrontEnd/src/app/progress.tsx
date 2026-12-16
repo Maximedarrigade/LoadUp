@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { View, Text, FlatList, ActivityIndicator, StyleSheet } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { getExerciseHistory, type ExerciseHistoryEntry } from "@/api/workouts";
-import { Colors, FontFamily, Radius } from "@/theme";
+import Reveal from "@/components/ui/Reveal";
+import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 function formatWeight(weight: number) {
   return Number.isInteger(weight) ? String(weight) : String(weight).replace(".", ",");
@@ -81,17 +82,18 @@ export default function ProgressScreen() {
         ListEmptyComponent={
           <Text style={styles.empty}>Aucune séance enregistrée pour cet exercice.</Text>
         }
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           const date = new Date(item.date).toLocaleDateString("fr-FR", {
             day: "2-digit",
             month: "2-digit",
             year: "numeric",
           });
           return (
-            <View style={styles.logCard}>
+            // Iron Log 2.0 : les séances apparaissent en cascade.
+            <Reveal index={1 + index} style={styles.logCard}>
               <Text style={styles.logDate}>{date}</Text>
               <Text style={styles.logDetails}>{describeEntry(item)}</Text>
-            </View>
+            </Reveal>
           );
         }}
       />
@@ -104,13 +106,11 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
     paddingTop: 24,
-    backgroundColor: Colors.bg,
   },
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -119,12 +119,9 @@ const styles = StyleSheet.create({
     color: Colors.ink,
   },
   summary: {
+    ...Surfaces.card,
     marginTop: 12,
-    padding: 12,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
+    padding: 16,
   },
   summaryText: {
     fontFamily: FontFamily.monoBold,
@@ -139,13 +136,11 @@ const styles = StyleSheet.create({
     color: Colors.accent,
   },
   logCard: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 12,
-    borderRadius: Radius,
+    ...Surfaces.card,
     flexDirection: "row",
     justifyContent: "space-between",
+    borderRadius: Radii.button,
+    padding: 14,
   },
   logDate: {
     fontFamily: FontFamily.mono,

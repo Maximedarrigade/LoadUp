@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TextInput, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { register, login } from "@/api/auth";
 import { useAuthStore } from "@/store/authStore";
 import IronButton from "@/components/IronButton";
 import { authErrorMessage } from "@/utils/authError";
-import { Colors, FontFamily, Radius } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import { Colors, FontFamily, Surfaces } from "@/theme";
 
 export default function RegisterScreen() {
   const [name, setName] = useState("");
@@ -94,9 +95,9 @@ export default function RegisterScreen() {
 
       <IronButton label="S'inscrire" onPress={handleRegister} loading={submitting} style={{ marginTop: 12 }} />
 
-      <TouchableOpacity onPress={() => router.push("/login")}>
+      <PressableScale onPress={() => router.push("/login")}>
         <Text style={styles.linkText}>Déjà un compte ? Se connecter</Text>
-      </TouchableOpacity>
+      </PressableScale>
     </View>
   );
 }
@@ -107,7 +108,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
     gap: 12,
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -118,14 +118,12 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
     backgroundColor: Colors.surface,
+    padding: 14,
   },
   error: {
     fontFamily: FontFamily.bodyMedium,

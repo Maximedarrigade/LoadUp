@@ -12,7 +12,7 @@ import {
 } from "@expo-google-fonts/inter";
 
 /**
- * "Iron Log" — familles de polices.
+ * "Iron Log 2.0" — familles de polices (inchangées depuis la v1).
  * - Oswald (condensé, MAJUSCULES) : titres d'écran, noms de programmes/exercices.
  * - JetBrains Mono (tabular nums) : tous les chiffres (poids, reps, chronos, dates).
  * - Inter : texte courant, labels, boutons secondaires.

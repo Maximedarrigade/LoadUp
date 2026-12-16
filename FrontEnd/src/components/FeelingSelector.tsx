@@ -1,6 +1,7 @@
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import type { SetFeeling } from "@/api/workouts";
-import { Colors, FontFamily, Radius } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 type FeelingSelectorProps = {
   value: SetFeeling | null;
@@ -24,7 +25,7 @@ export default function FeelingSelector({ value, onChange }: FeelingSelectorProp
         {OPTIONS.map((option) => {
           const selected = value === option.value;
           return (
-            <TouchableOpacity
+            <PressableScale
               key={option.value}
               style={[styles.option, selected && { borderColor: option.color }]}
               onPress={() => onChange(option.value)}
@@ -49,7 +50,7 @@ export default function FeelingSelector({ value, onChange }: FeelingSelectorProp
               <Text style={[styles.optionText, selected && { color: option.color }]}>
                 {option.label}
               </Text>
-            </TouchableOpacity>
+            </PressableScale>
           );
         })}
       </View>
@@ -77,11 +78,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     gap: 6,
-    paddingVertical: 10,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
+    paddingVertical: 12,
+    ...Surfaces.card,
+    borderRadius: Radii.button,
   },
   bars: {
     flexDirection: "row",
@@ -91,7 +90,7 @@ const styles = StyleSheet.create({
   },
   bar: {
     width: 6,
-    borderRadius: 1,
+    borderRadius: 2,
     backgroundColor: Colors.line,
   },
   optionText: {

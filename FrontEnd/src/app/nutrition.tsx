@@ -4,7 +4,6 @@ import {
   Text,
   FlatList,
   ActivityIndicator,
-  TouchableOpacity,
   StyleSheet,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
@@ -13,7 +12,9 @@ import { getMealsByDate, deleteMeal, DayMeals } from "@/api/meals";
 import MacroProgress from "@/components/MacroProgress";
 import ScanMealButton from "@/components/ScanMealButton";
 import { PROTEIN_FOODS, CARB_FOODS, FAT_FOODS } from "@/constants/macroFoods";
-import { Colors, FontFamily, Radius, AccentBorderWidth } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import Reveal from "@/components/ui/Reveal";
+import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 export default function NutritionScreen() {
   const [data, setData] = useState<DayMeals | null>(null);
@@ -59,14 +60,17 @@ export default function NutritionScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Nutrition</Text>
+      {/* Iron Log 2.0 : titre, scan, résumé et repas apparaissent en cascade. */}
+      <Reveal index={0}>
+        <Text style={styles.title}>Nutrition</Text>
+      </Reveal>
 
-      <View style={styles.scanWrap}>
+      <Reveal index={1} style={styles.scanWrap}>
         <ScanMealButton />
-      </View>
+      </Reveal>
 
       {hasProfile ? (
-        <View style={styles.summaryCard}>
+        <Reveal index={2} style={styles.summaryCard}>
           <MacroProgress
             label="Calories"
             consumed={data!.totalCalories}
@@ -110,32 +114,37 @@ export default function NutritionScreen() {
             Objectifs indicatifs, calculés à partir de ton profil (lipides 25 % des calories,
             glucides pour le reste).
           </Text>
-          <TouchableOpacity onPress={() => router.push("/nutrition-profile")}>
+          <PressableScale onPress={() => router.push("/nutrition-profile")}>
             <Text style={styles.editProfileLink}>Modifier mon profil →</Text>
-          </TouchableOpacity>
-        </View>
+          </PressableScale>
+        </Reveal>
       ) : (
-        <TouchableOpacity
-          style={styles.setupCard}
-          onPress={() => router.push("/nutrition-profile")}
-        >
-          <Text style={styles.setupCardText}>
-            Configure ton profil pour connaître tes objectifs caloriques →
-          </Text>
-        </TouchableOpacity>
+        <Reveal index={2}>
+          <PressableScale
+            style={styles.setupCard}
+            scaleTo={0.98}
+            onPress={() => router.push("/nutrition-profile")}
+          >
+            <Text style={styles.setupCardText}>
+              Configure ton profil pour connaître tes objectifs caloriques →
+            </Text>
+          </PressableScale>
+        </Reveal>
       )}
 
-      <TouchableOpacity style={styles.addButton} onPress={() => router.push("/create-meal")}>
-        <Text style={styles.addButtonText}>+ Nouveau repas</Text>
-      </TouchableOpacity>
+      <Reveal index={3}>
+        <PressableScale style={styles.addButton} onPress={() => router.push("/create-meal")}>
+          <Text style={styles.addButtonText}>+ Nouveau repas</Text>
+        </PressableScale>
+      </Reveal>
 
       <FlatList
         data={data?.meals ?? []}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ gap: 12, marginTop: 16, paddingBottom: 20 }}
         ListEmptyComponent={<Text style={styles.empty}>Aucun repas enregistré aujourd'hui.</Text>}
-        renderItem={({ item: meal }) => (
-          <View style={styles.mealCard}>
+        renderItem={({ item: meal, index }) => (
+          <Reveal index={4 + index} style={styles.mealCard}>
             <View style={styles.mealHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.mealName}>{meal.name}</Text>
@@ -144,30 +153,30 @@ export default function NutritionScreen() {
                   {meal.totalFat} g
                 </Text>
               </View>
-              <TouchableOpacity
+              <PressableScale
                 style={styles.iconButton}
                 onPress={() => setConfirmingId(meal.id)}
               >
                 <Ionicons name="trash" size={18} color={Colors.accent} />
-              </TouchableOpacity>
+              </PressableScale>
             </View>
 
             {confirmingId === meal.id ? (
               <View style={styles.confirmBox}>
                 <Text style={styles.confirmText}>Supprimer "{meal.name}" ?</Text>
                 <View style={styles.confirmActions}>
-                  <TouchableOpacity
+                  <PressableScale
                     style={styles.cancelButton}
                     onPress={() => setConfirmingId(null)}
                   >
                     <Text style={styles.cancelButtonText}>Annuler</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                  </PressableScale>
+                  <PressableScale
                     style={styles.confirmButton}
                     onPress={() => handleDeleteMeal(meal.id)}
                   >
                     <Text style={styles.confirmButtonText}>Confirmer</Text>
-                  </TouchableOpacity>
+                  </PressableScale>
                 </View>
               </View>
             ) : (
@@ -177,7 +186,7 @@ export default function NutritionScreen() {
                 </Text>
               ))
             )}
-          </View>
+          </Reveal>
         )}
       />
     </View>
@@ -189,13 +198,11 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 20,
     paddingTop: 24,
-    backgroundColor: Colors.bg,
   },
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -208,11 +215,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   summaryCard: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 16,
+    ...Surfaces.card,
+    padding: 18,
     gap: 12,
   },
   warningText: {
@@ -233,26 +237,18 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   setupCard: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.flame,
-    borderRadius: Radius,
-    padding: 16,
+    ...Surfaces.card,
+    borderColor: Colors.flameBorder,
+    padding: 18,
   },
   setupCardText: {
     fontFamily: FontFamily.bodySemiBold,
     fontSize: 14,
     color: Colors.flame,
   },
+  // Bouton secondaire : fond transparent + bordure claire.
   addButton: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 12,
-    borderRadius: Radius,
-    alignItems: "center",
+    ...Surfaces.buttonSecondary,
     marginTop: 16,
   },
   addButtonText: {
@@ -263,13 +259,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   mealCard: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.accent,
-    borderRadius: Radius,
-    padding: 14,
+    ...Surfaces.card,
+    padding: 16,
   },
   mealHeader: {
     flexDirection: "row",
@@ -288,11 +279,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   iconButton: {
+    ...Surfaces.iconButton,
     padding: 6,
-    borderRadius: Radius,
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
   },
   ingredientText: {
     fontFamily: FontFamily.body,
@@ -314,13 +302,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   cancelButton: {
+    ...Surfaces.buttonSecondary,
     flex: 1,
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 8,
-    borderRadius: Radius,
-    alignItems: "center",
+    minHeight: 44, // bouton compact, dans la carte du repas
   },
   cancelButtonText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -329,14 +313,15 @@ const styles = StyleSheet.create({
   },
   confirmButton: {
     flex: 1,
+    minHeight: 44,
     backgroundColor: Colors.accent,
-    padding: 8,
-    borderRadius: Radius,
+    borderRadius: Radii.button,
     alignItems: "center",
+    justifyContent: "center",
   },
   confirmButtonText: {
     fontFamily: FontFamily.bodyBold,
-    color: Colors.bg,
+    color: Colors.onAccent,
     fontSize: 13,
   },
   empty: {

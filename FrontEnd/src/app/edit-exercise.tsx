@@ -4,7 +4,7 @@ import { useLocalSearchParams, router } from "expo-router";
 import { updateProgramExercise } from "@/api/programs";
 import DismissKeyboardView from "@/components/DismissKeyboardView";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius } from "@/theme";
+import { Colors, FontFamily, Surfaces } from "@/theme";
 
 export default function EditExerciseScreen() {
   const { exerciseId, currentName, storedName, currentSets, currentReps, currentRest } =
@@ -113,7 +113,6 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingTop: 40,
     gap: 12,
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -123,14 +122,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
     backgroundColor: Colors.surface,
+    padding: 12, // gardé à 12 : certains champs numériques sont étroits
   },
   numericInput: {
     fontFamily: FontFamily.mono,

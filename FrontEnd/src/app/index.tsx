@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { View, Text, ActivityIndicator, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import Sortable, { type SortableGridDragEndParams } from "react-native-sortables";
 import { router, useFocusEffect } from "expo-router";
@@ -12,7 +12,11 @@ import { clearActiveWorkout, loadActiveWorkout, type ActiveWorkout } from "@/sto
 import { confirmAction } from "@/utils/confirm";
 import StreakBadge from "@/components/StreakBadge";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius, AccentBorderWidth } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import GradientFill from "@/components/ui/GradientFill";
+import Reveal from "@/components/ui/Reveal";
+import AnimatedNumber from "@/components/ui/AnimatedNumber";
+import { Colors, FontFamily, Radii, Surfaces, ButtonMinHeight } from "@/theme";
 
 type Program = {
   id: string;
@@ -153,26 +157,27 @@ export default function HomeScreen() {
     }
   }
 
-  const renderProgram = ({ item }: { item: Program }) => (
-    <View style={styles.card}>
+  // Iron Log 2.0 : chaque carte apparaît en cascade, après les 5 blocs du haut de l'écran.
+  const renderProgram = ({ item, index }: { item: Program; index: number }) => (
+    <Reveal index={5 + index} style={styles.card}>
       {confirmingId === item.id ? (
         <View>
           <Text style={styles.confirmText}>
             Supprimer "{item.name}" ? Cette action est irréversible.
           </Text>
           <View style={styles.confirmActions}>
-            <TouchableOpacity
+            <PressableScale
               style={styles.cancelButton}
               onPress={() => setConfirmingId(null)}
             >
               <Text style={styles.cancelButtonText}>Annuler</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </PressableScale>
+            <PressableScale
               style={styles.confirmButton}
               onPress={() => confirmDelete(item.id)}
             >
               <Text style={styles.confirmButtonText}>Confirmer</Text>
-            </TouchableOpacity>
+            </PressableScale>
           </View>
         </View>
       ) : (
@@ -185,19 +190,20 @@ export default function HomeScreen() {
                 </View>
               </Sortable.Handle>
             ) : null}
-            <TouchableOpacity
+            <PressableScale
               style={{ flex: 1 }}
+              scaleTo={0.98}
               onPress={() => router.push(`/programs/${item.id}`)}
             >
               <Text style={styles.cardTitle}>{item.name}</Text>
               {item.description ? (
                 <Text style={styles.cardDescription}>{item.description}</Text>
               ) : null}
-            </TouchableOpacity>
+            </PressableScale>
           </View>
 
           <View style={styles.cardActions}>
-            <TouchableOpacity
+            <PressableScale
               style={styles.iconButton}
               onPress={() =>
                 router.push({
@@ -211,18 +217,18 @@ export default function HomeScreen() {
               }
             >
               <Ionicons name="pencil" size={18} color={Colors.ink} />
-            </TouchableOpacity>
+            </PressableScale>
 
-            <TouchableOpacity
+            <PressableScale
               style={styles.iconButton}
               onPress={() => setConfirmingId(item.id)}
             >
               <Ionicons name="trash" size={18} color={Colors.accent} />
-            </TouchableOpacity>
+            </PressableScale>
           </View>
         </>
       )}
-    </View>
+    </Reveal>
   );
 
   if (!isHydrated || loadingPrograms) {
@@ -234,15 +240,22 @@ export default function HomeScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: Colors.bg }}>
+    // Pas de couleur de fond : on laisse voir le fond commun (lueur + grain).
+    <View style={{ flex: 1 }}>
       <View style={styles.container}>
-        <Text style={styles.title}>Bonjour {user?.name}</Text>
-        <StreakBadge currentStreak={currentStreak} />
+        <Reveal index={0}>
+          <Text style={styles.title}>Bonjour {user?.name}</Text>
+        </Reveal>
+        <Reveal index={1}>
+          <StreakBadge currentStreak={currentStreak} />
+        </Reveal>
 
         {activeWorkout ? (
-          <View style={styles.resumeCard}>
+          // Carte mise en avant : fond en dégradé principal, texte foncé.
+          <Reveal index={2} style={styles.resumeCard}>
+            <GradientFill radius={Radii.card} />
             <Text style={styles.resumeLabel}>Séance en cours</Text>
-            <Text style={styles.cardTitle}>{activeWorkout.dayName}</Text>
+            <Text style={[styles.cardTitle, styles.resumeTitle]}>{activeWorkout.dayName}</Text>
             <Text style={styles.resumeProgress}>
               {activeWorkout.exerciseIndex >= activeWorkout.queue.length
                 ? "Toutes les séries sont faites"
@@ -252,38 +265,48 @@ export default function HomeScreen() {
               label="Reprendre la séance en cours"
               onPress={() => router.push("/log-workout")}
               style={styles.resumeButton}
+              variant="dark"
             />
-            <TouchableOpacity onPress={handleAbandonWorkout} style={styles.resumeAbandon} hitSlop={8}>
+            <PressableScale onPress={handleAbandonWorkout} style={styles.resumeAbandon} hitSlop={8}>
               <Text style={styles.resumeAbandonText}>Abandonner</Text>
-            </TouchableOpacity>
-          </View>
+            </PressableScale>
+          </Reveal>
         ) : null}
 
-        <View style={styles.sectionLabelRow}>
+        <Reveal index={3} style={styles.sectionLabelRow}>
           <Text style={styles.sectionLabel}>Cette semaine</Text>
           <View style={styles.sectionLine} />
-        </View>
+        </Reveal>
 
-        <View style={styles.weekRow}>
+        {/* Chiffres clés de la semaine : ils défilent de 0 jusqu'à leur valeur. */}
+        <Reveal index={3} style={styles.weekRow}>
           <View style={styles.weekTile}>
-            <Text style={styles.weekValue}>{weekSummary ? weekSummary.sessionCount : "–"}</Text>
+            {weekSummary ? (
+              <AnimatedNumber value={weekSummary.sessionCount} style={styles.weekValue} />
+            ) : (
+              <Text style={styles.weekValue}>–</Text>
+            )}
             <Text style={styles.weekLabel}>
               {weekSummary?.sessionCount === 1 ? "Séance" : "Séances"}
             </Text>
           </View>
           <View style={styles.weekTile}>
             <Text style={styles.weekValue} numberOfLines={1} adjustsFontSizeToFit>
-              {weekSummary ? formatVolume(weekSummary.totalVolume) : "–"}
+              {weekSummary ? (
+                <AnimatedNumber value={weekSummary.totalVolume} format={formatVolume} />
+              ) : (
+                "–"
+              )}
               <Text style={styles.weekUnit}> kg</Text>
             </Text>
             <Text style={styles.weekLabel}>Volume soulevé</Text>
           </View>
-        </View>
+        </Reveal>
 
-        <View style={styles.sectionLabelRow}>
+        <Reveal index={4} style={styles.sectionLabelRow}>
           <Text style={styles.sectionLabel}>Mes programmes</Text>
           <View style={styles.sectionLine} />
-        </View>
+        </Reveal>
 
         {reorderError ? <Text style={styles.reorderError}>{reorderError}</Text> : null}
 
@@ -322,7 +345,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -352,7 +374,7 @@ const styles = StyleSheet.create({
   addButtonWrap: {
     padding: 20,
     paddingTop: 0,
-    backgroundColor: Colors.bg,
+    paddingBottom: 4,
   },
   weekRow: {
     flexDirection: "row",
@@ -360,13 +382,10 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   weekTile: {
+    ...Surfaces.card,
     flex: 1,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 14,
     gap: 4,
   },
   weekValue: {
@@ -387,14 +406,12 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     color: Colors.muted,
   },
+  // Carte "Séance en cours" : le dégradé (GradientFill) est dessiné dessous, texte foncé.
   resumeCard: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.flame,
-    borderRadius: Radius,
-    padding: 16,
+    ...Surfaces.card,
+    backgroundColor: Colors.accent, // couleur de secours si le dégradé ne s'affiche pas
+    borderWidth: 0,
+    padding: 18,
     marginBottom: 20,
   },
   resumeLabel: {
@@ -402,13 +419,18 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 1.2,
     textTransform: "uppercase",
-    color: Colors.flame,
+    color: Colors.onAccent,
+    opacity: 0.75,
     marginBottom: 4,
+  },
+  resumeTitle: {
+    color: Colors.onAccent,
   },
   resumeProgress: {
     fontFamily: FontFamily.mono,
     fontSize: 13,
-    color: Colors.muted,
+    color: Colors.onAccent,
+    opacity: 0.8,
     marginTop: 4,
   },
   resumeButton: {
@@ -419,17 +441,13 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   resumeAbandonText: {
-    fontFamily: FontFamily.bodyMedium,
+    fontFamily: FontFamily.bodySemiBold,
     fontSize: 14,
-    color: Colors.muted,
+    color: Colors.onAccent,
+    opacity: 0.8,
   },
   card: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderLeftWidth: AccentBorderWidth,
-    borderLeftColor: Colors.accent,
-    borderRadius: Radius,
+    ...Surfaces.card,
     padding: 16,
   },
   cardHeader: {
@@ -466,11 +484,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   iconButton: {
-    padding: 8,
-    borderRadius: Radius,
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
+    ...Surfaces.iconButton,
   },
   confirmText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -483,13 +497,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   cancelButton: {
+    ...Surfaces.buttonSecondary,
     flex: 1,
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 10,
-    borderRadius: Radius,
-    alignItems: "center",
   },
   cancelButtonText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -498,15 +507,16 @@ const styles = StyleSheet.create({
   },
   confirmButton: {
     flex: 1,
+    minHeight: ButtonMinHeight,
     backgroundColor: Colors.accent,
-    padding: 10,
-    borderRadius: Radius,
+    borderRadius: Radii.button,
     alignItems: "center",
+    justifyContent: "center",
   },
   confirmButtonText: {
     fontFamily: FontFamily.bodyBold,
     fontSize: 14,
-    color: Colors.bg,
+    color: Colors.onAccent,
   },
   empty: {
     fontFamily: FontFamily.body,

@@ -3,7 +3,6 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   TouchableWithoutFeedback,
   Keyboard,
   GestureResponderEvent,
@@ -21,7 +20,9 @@ import {
 } from "@/api/nutritionProfile";
 import SectionLabel from "@/components/SectionLabel";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import GradientFill from "@/components/ui/GradientFill";
+import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 const GENDER_OPTIONS: { value: Gender; label: string }[] = [
   { value: "male", label: "Homme" },
@@ -148,47 +149,50 @@ export default function NutritionProfileScreen() {
       <SectionLabel style={styles.sectionLabel}>Sexe</SectionLabel>
       <View style={styles.optionsRow}>
         {GENDER_OPTIONS.map((option) => (
-          <TouchableOpacity
+          <PressableScale
             key={option.value}
             style={[styles.chip, gender === option.value && styles.chipActive]}
             onPress={() => setGender(option.value)}
           >
+            {gender === option.value ? <GradientFill radius={Radii.pill} /> : null}
             <Text style={[styles.chipText, gender === option.value && styles.chipTextActive]}>
               {option.label}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
         ))}
       </View>
 
       <SectionLabel style={styles.sectionLabel}>Niveau d'activité</SectionLabel>
       <View style={styles.optionsColumn}>
         {ACTIVITY_OPTIONS.map((option) => (
-          <TouchableOpacity
+          <PressableScale
             key={option.value}
             style={[styles.chip, activityLevel === option.value && styles.chipActive]}
             onPress={() => setActivityLevel(option.value)}
           >
+            {activityLevel === option.value ? <GradientFill radius={Radii.pill} /> : null}
             <Text
               style={[styles.chipText, activityLevel === option.value && styles.chipTextActive]}
             >
               {option.label}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
         ))}
       </View>
 
       <SectionLabel style={styles.sectionLabel}>Objectif</SectionLabel>
       <View style={styles.optionsRow}>
         {GOAL_OPTIONS.map((option) => (
-          <TouchableOpacity
+          <PressableScale
             key={option.value}
             style={[styles.chip, goal === option.value && styles.chipActive]}
             onPress={() => setGoal(option.value)}
           >
+            {goal === option.value ? <GradientFill radius={Radii.pill} /> : null}
             <Text style={[styles.chipText, goal === option.value && styles.chipTextActive]}>
               {option.label}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
         ))}
       </View>
 
@@ -209,7 +213,6 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingTop: 40,
     gap: 12,
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -219,14 +222,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
+    backgroundColor: Colors.surface,
+    padding: 14,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
-    backgroundColor: Colors.surface,
   },
   numericInput: {
     fontFamily: FontFamily.mono,
@@ -243,17 +244,15 @@ const styles = StyleSheet.create({
   optionsColumn: {
     gap: 8,
   },
+  // Pastilles d'options : arrondi complet ; la pastille choisie porte le dégradé principal.
   chip: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: Radius,
+    ...Surfaces.chip,
+    paddingVertical: 11,
+    paddingHorizontal: 16,
   },
   chipActive: {
-    backgroundColor: Colors.accent,
-    borderColor: Colors.accent,
+    backgroundColor: Colors.accent, // couleur de secours sous le dégradé
+    borderColor: "transparent",
   },
   chipText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -261,7 +260,7 @@ const styles = StyleSheet.create({
     color: Colors.ink,
   },
   chipTextActive: {
-    color: Colors.bg,
+    color: Colors.onAccent,
   },
   error: {
     fontFamily: FontFamily.bodyMedium,

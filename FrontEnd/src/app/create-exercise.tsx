@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, Keyboard, StyleSheet } from "react-native";
+import { View, Text, TextInput, Keyboard, StyleSheet } from "react-native";
 import { useLocalSearchParams, useFocusEffect, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { createProgramExercise } from "@/api/programs";
@@ -7,7 +7,9 @@ import { useExerciseSelectionStore } from "@/store/exerciseSelectionStore";
 import ExerciseThumbnail from "@/components/ExerciseThumbnail";
 import DismissKeyboardView from "@/components/DismissKeyboardView";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import GradientFill from "@/components/ui/GradientFill";
+import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 export default function CreateExerciseScreen() {
   const { dayId } = useLocalSearchParams<{ dayId: string }>();
@@ -93,14 +95,15 @@ export default function CreateExerciseScreen() {
         />
       ) : (
         <View style={styles.pickerRow}>
-          <TouchableOpacity style={[styles.input, styles.pickerField]} onPress={openCatalog}>
+          <PressableScale style={[styles.input, styles.pickerField]} onPress={openCatalog}>
             <Text style={name ? styles.pickerValue : styles.pickerPlaceholder}>
               {displayName || name || "Toucher pour choisir dans le catalogue"}
             </Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.gifButton} onPress={openCatalog}>
-            <Ionicons name="images" size={22} color={Colors.bg} />
-          </TouchableOpacity>
+          </PressableScale>
+          <PressableScale style={styles.gifButton} onPress={openCatalog}>
+            <GradientFill radius={Radii.md} />
+            <Ionicons name="images" size={22} color={Colors.onAccent} />
+          </PressableScale>
         </View>
       )}
 
@@ -115,13 +118,13 @@ export default function CreateExerciseScreen() {
         </View>
       ) : null}
 
-      <TouchableOpacity onPress={manualMode ? openCatalog : enableManualMode}>
+      <PressableScale onPress={manualMode ? openCatalog : enableManualMode}>
         <Text style={styles.manualLink}>
           {manualMode
             ? "Choisir dans le catalogue à la place"
             : "Je ne trouve pas mon exercice ? Saisir un nom manuellement"}
         </Text>
-      </TouchableOpacity>
+      </PressableScale>
 
       <TextInput
         style={[styles.input, styles.numericInput]}
@@ -169,7 +172,6 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingTop: 40,
     gap: 12,
-    backgroundColor: Colors.bg,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -179,14 +181,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
     backgroundColor: Colors.surface,
+    padding: 12, // gardé à 12 : certains champs numériques sont étroits
   },
   numericInput: {
     fontFamily: FontFamily.mono,
@@ -200,11 +200,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   gifButton: {
+    // Bouton catalogue : dégradé (GradientFill), orange en secours.
     backgroundColor: Colors.accent,
-    borderRadius: Radius,
     width: 48,
     alignItems: "center",
     justifyContent: "center",
+    borderRadius: Radii.md,
   },
   pickerPlaceholder: {
     fontFamily: FontFamily.body,
@@ -222,14 +223,12 @@ const styles = StyleSheet.create({
     color: Colors.accent,
   },
   libraryBadge: {
+    ...Surfaces.card,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
     padding: 8,
+    borderRadius: Radii.button,
   },
   libraryBadgeText: {
     fontFamily: FontFamily.body,

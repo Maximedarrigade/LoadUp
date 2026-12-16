@@ -1,11 +1,14 @@
 import { useRef, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TextInput, Image, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { login } from "@/api/auth";
 import { useAuthStore } from "@/store/authStore";
 import IronButton from "@/components/IronButton";
 import { authErrorMessage } from "@/utils/authError";
-import { Colors, FontFamily, Radius } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import Reveal from "@/components/ui/Reveal";
+import appIcon from "@/assets/images/app-icon.png";
+import { Colors, FontFamily, Surfaces } from "@/theme";
 
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
@@ -40,7 +43,11 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>LoadUp</Text>
+      {/* Iron Log 2.0 : icône de l'appli au-dessus du nom, qui apparaissent en fondu. */}
+      <Reveal index={0} style={styles.brand}>
+        <Image source={appIcon} style={styles.appIcon} accessibilityIgnoresInvertColors />
+        <Text style={styles.title}>LoadUp</Text>
+      </Reveal>
 
       <TextInput
         style={styles.input}
@@ -66,13 +73,13 @@ export default function LoginScreen() {
 
       <IronButton label="Se connecter" onPress={handleLogin} loading={submitting} style={{ marginTop: 12 }} />
 
-      <TouchableOpacity onPress={() => router.push("/register")}>
+      <PressableScale onPress={() => router.push("/register")}>
         <Text style={styles.linkText}>Pas encore de compte ? S'inscrire</Text>
-      </TouchableOpacity>
+      </PressableScale>
 
-      <TouchableOpacity onPress={() => router.push("/forgot-password")}>
+      <PressableScale onPress={() => router.push("/forgot-password")}>
         <Text style={styles.linkText}>Mot de passe oublié ?</Text>
-      </TouchableOpacity>
+      </PressableScale>
     </View>
   );
 }
@@ -83,7 +90,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
     gap: 12,
-    backgroundColor: Colors.bg,
+  },
+  brand: {
+    alignItems: "center",
+    gap: 16,
+    marginBottom: 24,
+  },
+  // Icône carrée pleine (app-icon.png) : on l'arrondit ici comme une icône d'écran d'accueil.
+  appIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 18,
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -91,17 +108,15 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     textAlign: "center",
     color: Colors.ink,
-    marginBottom: 24,
+    letterSpacing: 6, // même esprit que le logo "LOADUP" espacé
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
     backgroundColor: Colors.surface,
+    padding: 14,
   },
   error: {
     fontFamily: FontFamily.bodyMedium,

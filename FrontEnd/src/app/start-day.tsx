@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, FlatList } from "react-native";
+import { View, Text, StyleSheet, FlatList } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getStreak } from "@/api/streak";
@@ -8,7 +8,9 @@ import { saveActiveWorkout, type QueueExercise } from "@/store/activeWorkout";
 import StreakBadge from "@/components/StreakBadge";
 import IronButton from "@/components/IronButton";
 import ExerciseThumbnail from "@/components/ExerciseThumbnail";
-import { Colors, FontFamily, Radius } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import Reveal from "@/components/ui/Reveal";
+import { Colors, FontFamily, Radii, Surfaces } from "@/theme";
 
 type LastPerformance = { weightUsed: number; repsDone: number } | null;
 
@@ -99,10 +101,10 @@ export default function StartDayScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.closeButton} onPress={handleClose} hitSlop={12}>
+      <Reveal index={0} style={styles.header}>
+        <PressableScale style={styles.closeButton} onPress={handleClose} hitSlop={12}>
           <Ionicons name="close" size={24} color={Colors.muted} />
-        </TouchableOpacity>
+        </PressableScale>
 
         <Text style={styles.dayName}>{dayName}</Text>
         {muscleGroups ? (
@@ -112,9 +114,9 @@ export default function StartDayScreen() {
         ) : null}
 
         <StreakBadge currentStreak={currentStreak} />
-      </View>
+      </Reveal>
 
-      <View style={styles.statsRow}>
+      <Reveal index={1} style={styles.statsRow}>
         <View style={styles.statTile}>
           <Text style={styles.statValue}>{queue.length}</Text>
           <Text style={styles.statLabel}>Exercices</Text>
@@ -129,7 +131,7 @@ export default function StartDayScreen() {
           <Text style={styles.statValue}>~{estimatedMinutes}</Text>
           <Text style={styles.statLabel}>Min</Text>
         </View>
-      </View>
+      </Reveal>
 
       <View style={styles.sectionLabelRow}>
         <Text style={styles.sectionLabel}>Au programme</Text>
@@ -144,7 +146,7 @@ export default function StartDayScreen() {
         renderItem={({ item, index }) => {
           const lastPerf = lastPerformances[item.id];
           return (
-            <View style={styles.exerciseRow}>
+            <Reveal index={2 + index} style={styles.exerciseRow}>
               <Text style={styles.exerciseIndex}>{index + 1}</Text>
               <ExerciseThumbnail exerciseId={item.libraryId} gifUrl={item.gifUrl} size={48} />
               <View style={{ flex: 1 }}>
@@ -160,7 +162,7 @@ export default function StartDayScreen() {
                 </Text>
               </View>
               <Text style={styles.exerciseSets}>{item.targetSets}×</Text>
-            </View>
+            </Reveal>
           );
         }}
       />
@@ -173,9 +175,9 @@ export default function StartDayScreen() {
           loading={starting}
           disabled={queue.length === 0}
         />
-        <TouchableOpacity onPress={handleClose} style={styles.cancelLink}>
+        <PressableScale onPress={handleClose} style={styles.cancelLink}>
           <Text style={styles.cancelLinkText}>Annuler</Text>
-        </TouchableOpacity>
+        </PressableScale>
       </View>
     </View>
   );
@@ -184,21 +186,24 @@ export default function StartDayScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.bg,
   },
+  // En-tête sans fond : la lueur orange du fond reste visible.
   header: {
-    backgroundColor: Colors.surface2,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.line,
     padding: 20,
     paddingTop: 24,
+    paddingBottom: 4,
   },
+  // Bouton de fermeture dans une pastille ronde.
   closeButton: {
     position: "absolute",
     top: 20,
     right: 16,
     zIndex: 1,
-    padding: 4,
+    padding: 6,
+    borderRadius: Radii.pill,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
   dayName: {
     fontFamily: FontFamily.headingBold,
@@ -219,13 +224,10 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: "row",
     alignItems: "center",
+    ...Surfaces.card,
     margin: 20,
     marginBottom: 12,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    paddingVertical: 14,
+    paddingVertical: 16,
   },
   statTile: {
     flex: 1,
@@ -273,11 +275,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 10,
+    ...Surfaces.card,
+    padding: 12,
     marginHorizontal: 20,
   },
   exerciseIndex: {
@@ -307,9 +306,6 @@ const styles = StyleSheet.create({
   footer: {
     padding: 20,
     paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: Colors.line,
-    backgroundColor: Colors.bg,
   },
   startError: {
     fontFamily: FontFamily.bodyMedium,

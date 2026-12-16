@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from "react-native";
-import { Colors, FontFamily, Radius } from "@/theme";
+import { View, Text, StyleSheet, Platform } from "react-native";
+import PressableScale from "@/components/ui/PressableScale";
+import { Colors, FontFamily, Radii, Surfaces, ButtonMinHeight, Shadows } from "@/theme";
+import GradientFill from "@/components/ui/GradientFill";
 
 type RestTimerProps = {
   initialSeconds: number;
@@ -120,21 +122,23 @@ export default function RestTimer({ initialSeconds, onFinish }: RestTimerProps) 
       <Text style={styles.time}>{display}</Text>
 
       <View style={styles.row}>
-        <TouchableOpacity style={styles.smallButton} onPress={() => addTime(-10)}>
+        <PressableScale style={styles.smallButton} onPress={() => addTime(-10)}>
           <Text style={styles.smallButtonText}>-10s</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.smallButton} onPress={() => addTime(10)}>
+        </PressableScale>
+        <PressableScale style={styles.smallButton} onPress={() => addTime(10)}>
           <Text style={styles.smallButtonText}>+10s</Text>
-        </TouchableOpacity>
+        </PressableScale>
       </View>
 
-      <TouchableOpacity style={styles.mainButton} onPress={toggle}>
+      <PressableScale style={styles.mainButton} onPress={toggle}>
+        {/* Bouton principal en dégradé, comme les autres actions principales. */}
+        <GradientFill radius={Radii.button} />
         <Text style={styles.mainButtonText}>{isRunning ? "Pause" : "Reprendre"}</Text>
-      </TouchableOpacity>
+      </PressableScale>
 
-      <TouchableOpacity onPress={reset}>
+      <PressableScale onPress={reset}>
         <Text style={styles.resetText}>Réinitialiser</Text>
-      </TouchableOpacity>
+      </PressableScale>
     </View>
   );
 }
@@ -155,13 +159,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
   },
+  // -10s / +10s : pastilles (chips) à arrondi complet.
   smallButton: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: Radius,
+    ...Surfaces.chip,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
   },
   smallButtonText: {
     fontFamily: FontFamily.mono,
@@ -169,14 +171,16 @@ const styles = StyleSheet.create({
     color: Colors.ink,
   },
   mainButton: {
-    backgroundColor: Colors.accent,
-    paddingVertical: 14,
-    paddingHorizontal: 40,
-    borderRadius: Radius,
+    minHeight: ButtonMinHeight,
+    justifyContent: "center",
+    backgroundColor: Colors.accent, // couleur de secours sous le dégradé
+    boxShadow: Shadows.accent,
+    paddingHorizontal: 48,
+    borderRadius: Radii.button,
   },
   mainButtonText: {
     fontFamily: FontFamily.bodyBold,
-    color: Colors.bg,
+    color: Colors.onAccent,
     fontSize: 16,
     textTransform: "uppercase",
     letterSpacing: 0.6,
