@@ -24,6 +24,7 @@ type Exercise = {
     nameFr?: string | null;
     gifUrl: string;
     bodyParts?: string[];
+    equipments?: string[];
   } | null;
 };
 
@@ -307,6 +308,8 @@ export default function ProgramDetailScreen() {
                         gifUrl: e.exerciseLibrary?.gifUrl ?? null,
                         libraryId: e.exerciseLibrary?.id ?? null,
                         bodyParts: e.exerciseLibrary?.bodyParts ?? [],
+                        // Matériel : affiche le calculateur de disques sur les exercices à la barre.
+                        equipments: e.exerciseLibrary?.equipments ?? [],
                       }))
                     ),
                   },
