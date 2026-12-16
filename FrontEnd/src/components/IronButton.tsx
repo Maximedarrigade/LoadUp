@@ -1,5 +1,7 @@
-import { Text, TouchableOpacity, StyleSheet, ViewStyle, StyleProp, ActivityIndicator } from "react-native";
-import { Colors, FontFamily, Radius } from "@/theme";
+import { Text, StyleSheet, ViewStyle, StyleProp, ActivityIndicator } from "react-native";
+import { Colors, FontFamily, Radii, ButtonMinHeight, Surfaces, Shadows } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import GradientFill from "@/components/ui/GradientFill";
 
 type IronButtonProps = {
   label: string;
@@ -10,7 +12,12 @@ type IronButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Bouton primaire Iron Log : fond --accent, texte --bg, majuscules, letter-spacing léger. */
+/**
+ * Bouton Iron Log 2.0 (mêmes props et même comportement qu'en v1, seul le look change) :
+ * - "primary" : dégradé orange → ambre, texte foncé, petit halo orange ;
+ * - "outline" : bouton secondaire, fond transparent et bordure claire.
+ * Hauteur mini 52 px, rayon 16 px, et il s'enfonce légèrement quand on appuie.
+ */
 export default function IronButton({
   label,
   onPress,
@@ -19,44 +26,49 @@ export default function IronButton({
   variant = "primary",
   style,
 }: IronButtonProps) {
+  const isPrimary = variant === "primary";
+
   return (
-    <TouchableOpacity
+    <PressableScale
       style={[
         styles.base,
-        variant === "primary" ? styles.primary : styles.outline,
+        isPrimary ? styles.primary : styles.outline,
         disabled && styles.disabled,
         style,
       ]}
       onPress={onPress}
       disabled={disabled || loading}
-      activeOpacity={0.85}
+      accessibilityRole="button"
     >
+      {/* Le dégradé est dessiné sous le texte, aux mêmes arrondis que le bouton. */}
+      {isPrimary ? <GradientFill radius={Radii.button} /> : null}
       {loading ? (
-        <ActivityIndicator color={variant === "primary" ? Colors.bg : Colors.accent} />
+        <ActivityIndicator color={isPrimary ? Colors.onAccent : Colors.accent} />
       ) : (
-        <Text style={[styles.text, variant === "primary" ? styles.primaryText : styles.outlineText]}>
+        <Text style={[styles.text, isPrimary ? styles.primaryText : styles.outlineText]}>
           {label}
         </Text>
       )}
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: Radius,
-    paddingVertical: 16,
+    minHeight: ButtonMinHeight,
+    borderRadius: Radii.button,
+    paddingVertical: 14,
     paddingHorizontal: 24,
     alignItems: "center",
     justifyContent: "center",
   },
   primary: {
+    // Couleur de secours si le dégradé ne s'affiche pas.
     backgroundColor: Colors.accent,
+    boxShadow: Shadows.accent,
   },
   outline: {
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: Colors.line,
+    ...Surfaces.buttonSecondary,
   },
   disabled: {
     opacity: 0.5,
@@ -68,7 +80,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   primaryText: {
-    color: Colors.bg,
+    color: Colors.onAccent,
   },
   outlineText: {
     color: Colors.ink,

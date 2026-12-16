@@ -3,9 +3,16 @@ import { View, Text, Image, TouchableOpacity, StyleSheet, Modal } from "react-na
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@/store/authStore";
-import { Colors, FontFamily, Radius } from "@/theme";
-import wordmark from "@/assets/images/white_c_wordmark.png";
+import { Colors, FontFamily, Radii, HeaderHeight, Shadows, Surfaces } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+// Logo texte "LOADUP" (Oswald, fond transparent) généré par scripts/generate-icons.js.
+import wordmark from "@/assets/images/wordmark.png";
 
+/**
+ * En-tête de l'app : logo (retour à l'accueil) + menu ☰ (programmes, nutrition, compte, déconnexion).
+ * Iron Log 2.0 : fond transparent pour laisser voir la lueur orange du fond, hauteur fixe
+ * (HeaderHeight) pour que la lueur de chaque écran se raccorde à celle de l'en-tête.
+ */
 export default function AppHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const logout = useAuthStore((state) => state.logout);
@@ -23,7 +30,7 @@ export default function AppHeader() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={() => router.replace("/")}>
+      <PressableScale onPress={() => router.replace("/")}>
         <Image
           source={wordmark}
           style={styles.wordmark}
@@ -31,11 +38,11 @@ export default function AppHeader() {
           accessibilityRole="header"
           accessibilityLabel="LoadUp"
         />
-      </TouchableOpacity>
+      </PressableScale>
 
-      <TouchableOpacity onPress={() => setMenuOpen(true)}>
-        <Ionicons name="menu" size={28} color={Colors.ink} />
-      </TouchableOpacity>
+      <PressableScale onPress={() => setMenuOpen(true)} style={styles.menuButton}>
+        <Ionicons name="menu" size={24} color={Colors.ink} />
+      </PressableScale>
 
       <Modal visible={menuOpen} transparent animationType="fade">
         <TouchableOpacity
@@ -79,39 +86,45 @@ export default function AppHeader() {
 
 const styles = StyleSheet.create({
   container: {
+    height: HeaderHeight,
     paddingTop: 50,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    backgroundColor: Colors.surface2,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.line,
+    // Transparent : la lueur et le grain du fond passent derrière l'en-tête.
+    backgroundColor: "transparent",
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
+  // Image source en 600 × 120 : même rapport 5:1.
   wordmark: {
-    width: 90,
-    height: 28,
+    width: 110,
+    height: 22,
+  },
+  // Bouton ☰ dans une petite pastille ronde.
+  menuButton: {
+    width: 40,
+    height: 40,
+    borderRadius: Radii.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    backgroundColor: Colors.overlay,
   },
   menu: {
+    ...Surfaces.card,
     position: "absolute",
-    top: 95,
+    top: HeaderHeight,
     right: 20,
-    backgroundColor: Colors.surface,
-    borderRadius: Radius,
-    borderWidth: 1,
-    borderColor: Colors.line,
+    borderRadius: Radii.button,
+    boxShadow: Shadows.floating,
     paddingVertical: 6,
-    minWidth: 180,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 5,
+    minWidth: 200,
   },
   menuItem: {
     paddingVertical: 12,

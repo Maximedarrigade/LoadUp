@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TextInput, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { useAuthStore } from "@/store/authStore";
 import { deleteAccount, updateProfile } from "@/api/auth";
 import DismissKeyboardView from "@/components/DismissKeyboardView";
 import IronButton from "@/components/IronButton";
-import { Colors, FontFamily, Radius } from "@/theme";
+import PressableScale from "@/components/ui/PressableScale";
+import Reveal from "@/components/ui/Reveal";
+import { Colors, FontFamily, Radii, Surfaces, ButtonMinHeight } from "@/theme";
 
 export default function AccountScreen() {
   const { user, token, logout, setAuth } = useAuthStore();
@@ -89,7 +91,7 @@ export default function AccountScreen() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <View style={styles.editActions}>
-            <TouchableOpacity
+            <PressableScale
               style={styles.cancelButton}
               onPress={() => {
                 setEditing(false);
@@ -97,7 +99,7 @@ export default function AccountScreen() {
               }}
             >
               <Text style={styles.cancelButtonText}>Annuler</Text>
-            </TouchableOpacity>
+            </PressableScale>
             <IronButton
               label={saving ? "Enregistrement..." : "Enregistrer"}
               onPress={handleSave}
@@ -111,19 +113,22 @@ export default function AccountScreen() {
         <>
           {success ? <Text style={styles.success}>{success}</Text> : null}
 
-          <View style={styles.infoBlock}>
+          {/* Iron Log 2.0 : les cartes apparaissent l'une après l'autre. */}
+          <Reveal index={0} style={styles.infoBlock}>
             <Text style={styles.label}>Nom</Text>
             <Text style={styles.value}>{user?.name}</Text>
-          </View>
+          </Reveal>
 
-          <View style={styles.infoBlock}>
+          <Reveal index={1} style={styles.infoBlock}>
             <Text style={styles.label}>Email</Text>
             <Text style={styles.value}>{user?.email}</Text>
-          </View>
+          </Reveal>
 
-          <TouchableOpacity style={styles.editButton} onPress={startEditing}>
-            <Text style={styles.editButtonText}>Modifier mon profil</Text>
-          </TouchableOpacity>
+          <Reveal index={2}>
+            <PressableScale style={styles.editButton} onPress={startEditing}>
+              <Text style={styles.editButtonText}>Modifier mon profil</Text>
+            </PressableScale>
+          </Reveal>
         </>
       )}
 
@@ -135,28 +140,31 @@ export default function AccountScreen() {
           </Text>
           {error && !editing ? <Text style={styles.error}>{error}</Text> : null}
           <View style={styles.confirmActions}>
-            <TouchableOpacity
+            <PressableScale
               style={styles.cancelButton}
               onPress={() => setConfirmingDelete(false)}
             >
               <Text style={styles.cancelButtonText}>Annuler</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+            </PressableScale>
+            <PressableScale
               style={styles.confirmButton}
               onPress={handleDeleteAccount}
             >
               <Text style={styles.confirmButtonText}>Confirmer la suppression</Text>
-            </TouchableOpacity>
+            </PressableScale>
           </View>
         </View>
       ) : (
-        <TouchableOpacity
+        <PressableScale
           style={styles.deleteButton}
           onPress={() => setConfirmingDelete(true)}
         >
           <Text style={styles.deleteButtonText}>Supprimer mon compte</Text>
-        </TouchableOpacity>
+        </PressableScale>
       )}
+
+      {/* Crédit (anciennement en pied de page de toutes les pages), poussé tout en bas de l'écran. */}
+      <Text style={styles.credit}>Développé par Maxime Darrigade</Text>
     </DismissKeyboardView>
   );
 }
@@ -167,7 +175,7 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingTop: 40,
     gap: 16,
-    backgroundColor: Colors.bg,
+    // Pas de couleur de fond : on laisse voir le fond commun (lueur + grain).
   },
   title: {
     fontFamily: FontFamily.headingBold,
@@ -177,11 +185,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   infoBlock: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 14,
-    borderRadius: Radius,
+    ...Surfaces.card,
+    padding: 16,
   },
   label: {
     fontFamily: FontFamily.bodySemiBold,
@@ -196,13 +201,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: Colors.ink,
   },
+  // Bouton secondaire : fond transparent + bordure claire.
   editButton: {
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 14,
-    borderRadius: Radius,
-    alignItems: "center",
+    ...Surfaces.buttonSecondary,
   },
   editButtonText: {
     fontFamily: FontFamily.bodySemiBold,
@@ -213,14 +214,11 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   input: {
-    borderWidth: 1,
-    borderColor: Colors.line,
-    borderRadius: Radius,
-    padding: 12,
+    ...Surfaces.input,
+    padding: 14,
     fontFamily: FontFamily.body,
     fontSize: 16,
     color: Colors.ink,
-    backgroundColor: Colors.surface,
   },
   editActions: {
     flexDirection: "row",
@@ -232,13 +230,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: "center",
   },
+  // Action dangereuse : bouton secondaire à bordure orange.
   deleteButton: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
+    ...Surfaces.buttonSecondary,
     borderColor: Colors.accent,
-    padding: 14,
-    borderRadius: Radius,
-    alignItems: "center",
     marginTop: 20,
   },
   deleteButtonText: {
@@ -247,12 +242,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   confirmBox: {
-    marginTop: 20,
-    padding: 14,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
+    ...Surfaces.card,
     borderColor: Colors.accent,
-    borderRadius: Radius,
+    marginTop: 20,
+    padding: 16,
     gap: 10,
   },
   confirmText: {
@@ -270,30 +263,38 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cancelButton: {
+    ...Surfaces.buttonSecondary,
     flex: 1,
-    backgroundColor: Colors.surface2,
-    borderWidth: 1,
-    borderColor: Colors.line,
-    padding: 12,
-    borderRadius: Radius,
-    alignItems: "center",
-    justifyContent: "center",
+    paddingHorizontal: 12,
   },
   cancelButtonText: {
     fontFamily: FontFamily.bodySemiBold,
     fontSize: 14,
     color: Colors.ink,
   },
+  // Confirmation de suppression : orange plein (pas de dégradé, pour la distinguer d'une action positive).
   confirmButton: {
     flex: 1,
+    minHeight: ButtonMinHeight,
     backgroundColor: Colors.accent,
-    padding: 12,
-    borderRadius: Radius,
+    paddingHorizontal: 12,
+    borderRadius: Radii.button,
     alignItems: "center",
+    justifyContent: "center",
   },
   confirmButtonText: {
     fontFamily: FontFamily.bodyBold,
-    color: Colors.bg,
+    color: Colors.onAccent,
     fontSize: 13,
+    textAlign: "center",
+  },
+  // Crédit discret en bas de l'écran (marginTop "auto" le pousse tout en bas).
+  credit: {
+    marginTop: "auto",
+    textAlign: "center",
+    fontFamily: FontFamily.body,
+    fontSize: 11,
+    color: Colors.muted,
+    opacity: 0.7,
   },
 });
