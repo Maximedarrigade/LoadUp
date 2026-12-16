@@ -39,7 +39,9 @@ export default function RegisterScreen() {
       await register(email, password, name);
       const data = await login(email, password);
       setAuth(data.user, data.token);
-      router.replace("/");
+      // Nouveau compte uniquement : premier lancement guidé (objectif, niveau, fréquence).
+      // C'est le seul endroit qui l'ouvre, donc un compte existant n'y passe jamais.
+      router.replace("/onboarding");
     } catch (err) {
       setError(authErrorMessage(err, { fallback: "Erreur lors de l'inscription." }));
     } finally {
