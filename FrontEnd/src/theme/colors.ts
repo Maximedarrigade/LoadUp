@@ -23,6 +23,9 @@ export const Colors = {
   accentSoft: "rgba(255,69,32,0.16)", // pastille de l'onglet actif, chips sélectionnés
   flameSoft: "rgba(255,176,32,0.10)", // fond de la pastille de série (streak)
   flameBorder: "rgba(255,176,32,0.28)", // contour de la pastille de série
+  // Carte des muscles : niveaux "peu" et "moyen" (rien = surface2, beaucoup = accent).
+  muscleLow: "rgba(255,69,32,0.30)",
+  muscleMedium: "rgba(255,122,26,0.65)",
 
   // Texte posé sur le dégradé orange (foncé pour rester lisible).
   onAccent: "#12110F",

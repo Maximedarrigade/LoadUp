@@ -68,7 +68,14 @@ export async function finishWorkoutSession(sessionId: string) {
   return response.data;
 }
 
-export async function getExerciseHistory(exerciseId: string): Promise<ExerciseHistoryEntry[]> {
-  const response = await api.get(`/exercises/${exerciseId}/history`);
+// `scope: "all"` : historique regroupé de ce mouvement à travers tous les programmes du compte
+// (même exercice du catalogue). Sans option : cet exercice du programme seulement (séance).
+export async function getExerciseHistory(
+  exerciseId: string,
+  options?: { scope?: "all" }
+): Promise<ExerciseHistoryEntry[]> {
+  const response = await api.get(`/exercises/${exerciseId}/history`, {
+    params: options?.scope ? { scope: options.scope } : {},
+  });
   return response.data;
 }
