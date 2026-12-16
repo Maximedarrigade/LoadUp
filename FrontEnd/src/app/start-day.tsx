@@ -88,6 +88,8 @@ export default function StartDayScreen() {
         queue,
         exerciseIndex: 0,
         setIndex: 1,
+        // Heure de début renvoyée par l'API : sert à la durée du bilan de fin de séance.
+        startedAt: session.startedAt,
       });
       router.replace("/log-workout");
     } catch (error) {

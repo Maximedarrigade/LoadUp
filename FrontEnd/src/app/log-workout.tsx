@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, TextInput, Keyboard, ScrollView, StyleSheet } from "react-native";
+import { View, Text, Keyboard, ScrollView, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import {
+  deleteWorkoutSet,
   finishWorkoutSession,
   getCurrentWorkoutSession,
   getExerciseHistory,
@@ -15,7 +16,10 @@ import {
   saveActiveWorkout,
   type ActiveWorkout,
 } from "@/store/activeWorkout";
-import RestTimer from "@/components/RestTimer";
+import RestSheet from "@/components/RestSheet";
+import SetTable, { type DoneSet } from "@/components/SetTable";
+import ExerciseProgress from "@/components/ExerciseProgress";
+import SessionSummary from "@/components/SessionSummary";
 import ExerciseGif from "@/components/ExerciseGif";
 import DismissKeyboardView from "@/components/DismissKeyboardView";
 import IronButton from "@/components/IronButton";
@@ -24,9 +28,24 @@ import FeelingSelector from "@/components/FeelingSelector";
 import { confirmAction } from "@/utils/confirm";
 import PressableScale from "@/components/ui/PressableScale";
 import Reveal from "@/components/ui/Reveal";
-import { Colors, FontFamily, Surfaces } from "@/theme";
+import { useWakeLock } from "@/hooks/useWakeLock";
+import {
+  computeSessionSummary,
+  formatWeight,
+  lastPastEntry,
+  previousSetText,
+  type HistoryByExercise,
+  type SessionSummaryData,
+} from "@/utils/sessionStats";
+import { Colors, FontFamily } from "@/theme";
 
-type Phase = "loading" | "missing" | "set" | "resting" | "exerciseDone" | "finish";
+// Étapes de l'écran. Le repos n'est plus une étape : c'est un panneau (RestSheet) posé
+// par-dessus l'étape en cours. "summary" = bilan affiché après "Terminer la séance".
+type Phase = "loading" | "missing" | "set" | "exerciseDone" | "finish" | "summary";
+
+// Repos en cours : durée et texte d'information du panneau. `key` relance le minuteur
+// à zéro à chaque nouveau repos (nouveau montage du panneau).
+type Rest = { key: number; seconds: number; subtitle: string };
 
 const EXERCISE_DONE_MESSAGES = [
   "T'as arraché le matos ou quoi ?!",
@@ -54,10 +73,6 @@ const DAY_DONE_MESSAGES = [
 
 function randomItem(items: string[]) {
   return items[Math.floor(Math.random() * items.length)];
-}
-
-function formatWeight(weight: number) {
-  return Number.isInteger(weight) ? String(weight) : String(weight).replace(".", ",");
 }
 
 function nextPosition(workout: ActiveWorkout): ActiveWorkout {
@@ -120,7 +135,19 @@ export default function LogWorkoutScreen() {
   const [saving, setSaving] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [doneExerciseName, setDoneExerciseName] = useState("");
-  const repsInputRef = useRef<TextInput>(null);
+  // Historique de chaque exercice de la séance (colonne "Précédent", poids pré-rempli, bilan).
+  const [history, setHistory] = useState<HistoryByExercise>({});
+  // Heure de début de la séance (durée du bilan).
+  const [startedAt, setStartedAt] = useState<string | null>(null);
+  const [rest, setRest] = useState<Rest | null>(null);
+  // Série en cours d'envoi (validation ou annulation) : indicateur sur son ✓.
+  const [busySetIndex, setBusySetIndex] = useState<number | null>(null);
+  const [summary, setSummary] = useState<SessionSummaryData | null>(null);
+  // Valeurs d'une série qu'on vient d'annuler : remises dans les champs pour la corriger vite.
+  const restoreValuesRef = useRef<DoneSet | null>(null);
+
+  // L'écran reste allumé pendant toute la séance (ignoré sans erreur si non supporté).
+  useWakeLock();
 
   const current = workout ? workout.queue[workout.exerciseIndex] : undefined;
   const suggestion =
@@ -143,6 +170,7 @@ export default function LogWorkoutScreen() {
       }
 
       let sets: WorkoutSet[] = [];
+      setStartedAt(local.startedAt ?? null);
       try {
         const session = await getCurrentWorkoutSession();
         if (!session || session.id !== local.sessionId) {
@@ -152,6 +180,8 @@ export default function LogWorkoutScreen() {
           return;
         }
         sets = session.sets;
+        // Séance démarrée avant cette version : l'heure de début vient de l'API.
+        setStartedAt(local.startedAt ?? session.startedAt);
       } catch (err) {
         // Hors ligne : on reprend sur la position locale, l'API rattrapera à la prochaine série.
         console.error(err);
@@ -163,37 +193,52 @@ export default function LogWorkoutScreen() {
       setSessionSets(sets);
       setWorkout(position);
       setPhase(position.exerciseIndex >= position.queue.length ? "finish" : "set");
+
+      // Historique de chaque exercice, chargé en parallèle. Un échec (hors ligne) laisse
+      // simplement la colonne "Précédent" vide et le bilan sans comparaison.
+      const results = await Promise.allSettled(local.queue.map((exercise) => getExerciseHistory(exercise.id)));
+      const loaded: HistoryByExercise = {};
+      results.forEach((result, i) => {
+        if (result.status === "fulfilled") loaded[local.queue[i].id] = result.value;
+        else console.error(result.reason);
+      });
+      setHistory(loaded);
     }
     restore();
   }, []);
 
   // Pré-remplit le poids : la suggestion tirée de la série précédente dans la séance, sinon
   // le poids de la dernière fois sur cet exercice. Les répétitions et le ressenti sont toujours à saisir.
+  // Après l'annulation d'une série, ses valeurs sont remises dans les champs (le ressenti reste à choisir).
   const positionKey = workout ? `${workout.exerciseIndex}-${workout.setIndex}` : "";
   useEffect(() => {
     if (!workout || !current) return;
-    setReps("");
     setFeeling(null);
     setError("");
 
+    const restored = restoreValuesRef.current;
+    restoreValuesRef.current = null;
+    if (restored) {
+      setWeight(formatWeight(restored.weightUsed));
+      setReps(String(restored.repsDone));
+      return;
+    }
+
+    setReps("");
     if (suggestion) {
       setWeight(formatWeight(suggestion.weight));
       return;
     }
-
     setWeight("");
-    let cancelled = false;
-    getExerciseHistory(current.id)
-      .then(([latest]) => {
-        if (!cancelled && latest) {
-          setWeight((prev) => prev || formatWeight(latest.weightUsed));
-        }
-      })
-      .catch((err) => console.error(err));
-    return () => {
-      cancelled = true;
-    };
   }, [positionKey]);
+
+  // Sans suggestion, le poids vient de la dernière séance sur cet exercice (dès que l'historique
+  // est chargé, et seulement si le champ est encore vide).
+  useEffect(() => {
+    if (!workout || !current || suggestion) return;
+    const latest = lastPastEntry(history[current.id], workout.sessionId);
+    if (latest) setWeight((prev) => prev || formatWeight(latest.weightUsed));
+  }, [positionKey, history]);
 
   function storeSet(saved: WorkoutSet) {
     setSessionSets((prev) => [
@@ -213,7 +258,8 @@ export default function LogWorkoutScreen() {
   }
 
   async function handleValidateSet() {
-    if (!workout || !current) return;
+    // Double tap sur ✓ : on ignore le second tant que la série part à l'API.
+    if (!workout || !current || saving) return;
     setError("");
 
     const weightNum = parseFloat(weight.replace(",", "."));
@@ -228,6 +274,7 @@ export default function LogWorkoutScreen() {
     }
 
     setSaving(true);
+    setBusySetIndex(workout.setIndex);
     let saved: WorkoutSet;
     try {
       saved = await saveWorkoutSet(
@@ -242,25 +289,78 @@ export default function LogWorkoutScreen() {
       console.error(err);
       setError("Série non enregistrée. Vérifie ta connexion et réessaie.");
       setSaving(false);
+      setBusySetIndex(null);
       return;
     }
 
     storeSet(saved);
 
-    const next = nextPosition(workout);
+    // Prochaine série à faire. Si une série avait été annulée puis refaite, les séries
+    // suivantes peuvent déjà être enregistrées : on les saute.
+    const updatedSets = [
+      ...sessionSets.filter(
+        (set) => !(set.programExerciseId === saved.programExerciseId && set.setIndex === saved.setIndex)
+      ),
+      saved,
+    ];
+    const next = skipSavedSets(nextPosition(workout), updatedSets);
     await saveActiveWorkout(next);
     setWorkout(next);
     setSaving(false);
+    setBusySetIndex(null);
     Keyboard.dismiss();
 
+    // Repos lancé automatiquement après chaque série, sauf après la toute dernière de la séance.
+    const restSeconds = current.restDuration || 60;
     if (next.exerciseIndex === workout.exerciseIndex) {
-      setPhase("resting");
+      startRest(restSeconds, `Prochaine : série ${next.setIndex}/${current.targetSets}`);
     } else if (next.exerciseIndex >= next.queue.length) {
       setPhase("finish");
     } else {
       setDoneExerciseName(current.name);
       setPhase("exerciseDone");
+      startRest(restSeconds, `Ensuite : ${next.queue[next.exerciseIndex].name}`);
     }
+  }
+
+  function startRest(seconds: number, subtitle: string) {
+    setRest((prev) => ({ key: (prev?.key ?? 0) + 1, seconds, subtitle }));
+  }
+
+  // Fin du repos (temps écoulé ou "Passer") : on ferme le panneau. Après la dernière série
+  // d'un exercice, on enchaîne directement sur l'exercice suivant.
+  function handleRestFinish() {
+    setRest(null);
+    setPhase((prev) => (prev === "exerciseDone" ? "set" : prev));
+  }
+
+  // Re-tap sur le ✓ d'une série validée de l'exercice affiché : la série est supprimée côté API
+  // et redevient la prochaine à faire (ses valeurs sont remises dans les champs).
+  async function handleUnvalidateSet(setIndex: number) {
+    if (!workout || !current || busySetIndex !== null) return;
+    const existing = sessionSets.find(
+      (set) => set.programExerciseId === current.id && set.setIndex === setIndex
+    );
+    setError("");
+    setBusySetIndex(setIndex);
+    try {
+      await deleteWorkoutSet(workout.sessionId, current.id, setIndex);
+    } catch (err) {
+      console.error(err);
+      setError("Annulation non enregistrée. Vérifie ta connexion et réessaie.");
+      setBusySetIndex(null);
+      return;
+    }
+
+    setSessionSets((prev) =>
+      prev.filter((set) => !(set.programExerciseId === current.id && set.setIndex === setIndex))
+    );
+    const position = { ...workout, setIndex: Math.min(workout.setIndex, setIndex) };
+    if (existing) restoreValuesRef.current = { weightUsed: existing.weightUsed, repsDone: existing.repsDone };
+    await saveActiveWorkout(position);
+    setWorkout(position);
+    setRest(null); // un repos en cours n'a plus de sens : la série est à refaire
+    setBusySetIndex(null);
   }
 
   async function handleFinish() {
@@ -276,7 +376,21 @@ export default function LogWorkoutScreen() {
       return;
     }
     await clearActiveWorkout();
-    router.replace(`/programs/${workout.programId}`);
+
+    // Bilan calculé dans l'appli (séries de la séance + historique déjà chargé).
+    setSummary(
+      computeSessionSummary({
+        queue: workout.queue,
+        sets: sessionSets,
+        history,
+        sessionId: workout.sessionId,
+        startedAt,
+        finishedAt: new Date(),
+      })
+    );
+    setRest(null);
+    setFinishing(false);
+    setPhase("summary");
   }
 
   function handleFinishEarly() {
@@ -292,6 +406,18 @@ export default function LogWorkoutScreen() {
     return <View style={styles.center} />;
   }
 
+  // Bilan de fin de séance (la séance est déjà clôturée côté API).
+  if (phase === "summary" && summary && workout) {
+    return (
+      <SessionSummary
+        summary={summary}
+        dayName={workout.dayName}
+        headline={dayDoneMessage}
+        onDone={() => router.replace(`/programs/${workout.programId}`)}
+      />
+    );
+  }
+
   if (phase === "missing" || !workout) {
     return (
       <View style={styles.center}>
@@ -305,9 +431,19 @@ export default function LogWorkoutScreen() {
     <SessionSetsRecap queue={workout.queue} sets={sessionSets} onSave={handleCorrectSet} />
   );
 
+  // Panneau de repos, posé par-dessus l'étape affichée.
+  const restSheet = rest ? (
+    <RestSheet
+      key={rest.key}
+      initialSeconds={rest.seconds}
+      subtitle={rest.subtitle}
+      onFinish={handleRestFinish}
+    />
+  ) : null;
+
   if (phase === "finish") {
     return (
-      <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
+      <ScrollView style={styles.screen} contentContainerStyle={[styles.scrollContent, styles.centered]}>
         <Text style={styles.doneTitle}>{dayDoneMessage}</Text>
         <Text style={styles.exerciseName}>{workout.dayName}</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -321,100 +457,89 @@ export default function LogWorkoutScreen() {
 
   if (phase === "exerciseDone") {
     return (
-      <View style={styles.center}>
-        <Text style={styles.doneTitle}>{exerciseDoneMessage}</Text>
-        <Text style={styles.exerciseName}>{doneExerciseName}</Text>
-        <IronButton label="Exercice suivant →" onPress={() => setPhase("set")} />
+      <View style={styles.screen}>
+        {/* Pendant le repos, le message remonte en haut pour ne pas être caché par le panneau. */}
+        <View style={[styles.center, rest && styles.topAligned]}>
+          <Text style={styles.doneTitle}>{exerciseDoneMessage}</Text>
+          <Text style={styles.exerciseName}>{doneExerciseName}</Text>
+          <IronButton label="Exercice suivant →" onPress={handleRestFinish} />
+        </View>
+        {restSheet}
       </View>
     );
   }
 
-  if (phase === "resting") {
-    return (
-      <ScrollView
-        style={styles.screen}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        <ExerciseGif gifUrl={current.gifUrl} size={100} />
-        <Text style={styles.exerciseName}>{current.name}</Text>
-        <Text style={styles.restLabel}>
-          Pause avant la série {workout.setIndex}/{current.targetSets}
-        </Text>
-        {suggestion?.message ? <Text style={styles.suggestion}>{suggestion.message}</Text> : null}
-        <RestTimer initialSeconds={current.restDuration || 60} onFinish={() => setPhase("set")} />
-        {recap}
-      </ScrollView>
-    );
-  }
+  // Séries de l'exercice affiché, déjà validées dans la séance.
+  const doneSets = new Map<number, DoneSet>(
+    sessionSets
+      .filter((set) => set.programExerciseId === current.id)
+      .map((set) => [set.setIndex, { weightUsed: set.weightUsed, repsDone: set.repsDone }])
+  );
+  const lastTime = lastPastEntry(history[current.id], workout.sessionId);
+  const nextExercise = workout.queue[workout.exerciseIndex + 1] ?? null;
+  // ✓ "plein" seulement quand poids, répétitions et ressenti sont renseignés.
+  const canValidate =
+    !isNaN(parseFloat(weight.replace(",", "."))) && !isNaN(parseInt(reps, 10)) && feeling !== null;
 
   return (
-    <DismissKeyboardView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        {/* Iron Log 2.0 : les blocs apparaissent en cascade à l'ouverture de l'écran. */}
-        <Reveal index={0} style={styles.centerBlock}>
-          <Text style={styles.progressLabel}>
-            Exercice {workout.exerciseIndex + 1}/{workout.queue.length}
-          </Text>
-          <ExerciseGif gifUrl={current.gifUrl} size={120} />
-          <Text style={styles.exerciseName}>{current.name}</Text>
-          <Text style={styles.setCounter}>
-            Série {workout.setIndex}/{current.targetSets}
-          </Text>
-        </Reveal>
+    <View style={styles.screen}>
+      <DismissKeyboardView style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          {/* Iron Log 2.0 : les blocs apparaissent en cascade à l'ouverture de l'écran. */}
+          <Reveal index={0} style={styles.exerciseHeader}>
+            <ExerciseGif gifUrl={current.gifUrl} size={72} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.progressLabel}>
+                Exercice {workout.exerciseIndex + 1}/{workout.queue.length}
+              </Text>
+              <Text style={[styles.exerciseName, styles.exerciseNameLeft]}>{current.name}</Text>
+            </View>
+          </Reveal>
 
-        {suggestion?.message ? <Text style={styles.suggestion}>{suggestion.message}</Text> : null}
-
-        <Reveal index={1} style={styles.inputsRow}>
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Poids (kg)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="0"
-              value={weight}
-              onChangeText={setWeight}
-              keyboardType="decimal-pad"
-              placeholderTextColor={Colors.muted}
-              returnKeyType="next"
-              onSubmitEditing={() => repsInputRef.current?.focus()}
+          <Reveal index={1} style={styles.fullWidth}>
+            <ExerciseProgress
+              doneSets={doneSets.size}
+              targetSets={current.targetSets}
+              next={nextExercise}
             />
-          </View>
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Répétitions</Text>
-            <TextInput
-              ref={repsInputRef}
-              style={styles.input}
-              placeholder={current.targetReps ? `Obj. ${current.targetReps}` : "0"}
-              value={reps}
-              onChangeText={setReps}
-              keyboardType="number-pad"
-              placeholderTextColor={Colors.muted}
-              returnKeyType="done"
-              onSubmitEditing={() => Keyboard.dismiss()}
+          </Reveal>
+
+          {suggestion?.message ? <Text style={styles.suggestion}>{suggestion.message}</Text> : null}
+
+          <Reveal index={2} style={styles.fullWidth}>
+            <SetTable
+              targetSets={current.targetSets}
+              activeSetIndex={workout.setIndex}
+              doneSets={doneSets}
+              previousFor={(setIndex) => previousSetText(lastTime, setIndex)}
+              weight={weight}
+              reps={reps}
+              onChangeWeight={setWeight}
+              onChangeReps={setReps}
+              targetReps={current.targetReps}
+              canValidate={canValidate}
+              busySetIndex={busySetIndex}
+              onValidate={handleValidateSet}
+              onUnvalidate={handleUnvalidateSet}
             />
-          </View>
-        </Reveal>
+          </Reveal>
 
-        <Reveal index={2} style={styles.fullWidth}>
-          <FeelingSelector value={feeling} onChange={setFeeling} />
-        </Reveal>
+          {/* Ressenti obligatoire de la série en cours (aucune valeur par défaut). */}
+          <Reveal index={3} style={styles.fullWidth}>
+            <FeelingSelector value={feeling} onChange={setFeeling} />
+          </Reveal>
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        <IronButton
-          label="Valider la série"
-          onPress={handleValidateSet}
-          loading={saving}
-          style={styles.fullWidth}
-        />
+          <PressableScale onPress={handleFinishEarly} hitSlop={8}>
+            <Text style={styles.finishEarlyText}>Terminer la séance maintenant</Text>
+          </PressableScale>
 
-        <PressableScale onPress={handleFinishEarly} hitSlop={8}>
-          <Text style={styles.finishEarlyText}>Terminer la séance maintenant</Text>
-        </PressableScale>
-
-        {recap}
-      </ScrollView>
-    </DismissKeyboardView>
+          {recap}
+        </ScrollView>
+      </DismissKeyboardView>
+      {restSheet}
+    </View>
   );
 }
 
@@ -424,21 +549,33 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "center",
     alignItems: "center",
-    padding: 24,
+    padding: 20,
     gap: 16,
+  },
+  topAligned: {
+    justifyContent: "flex-start",
+    paddingTop: 40,
+  },
+  // Étape "fin" : contenu centré verticalement comme avant.
+  centered: {
+    justifyContent: "center",
+  },
+  // En-tête de l'exercice : animation à gauche, numéro et nom à droite.
+  exerciseHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    alignSelf: "stretch",
+  },
+  exerciseNameLeft: {
+    textAlign: "left",
   },
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
-    gap: 16,
-  },
-  // Bloc centré (n° d'exercice, animation, nom, série) : même espacement que l'écran.
-  centerBlock: {
-    alignItems: "center",
     gap: 16,
   },
   progressLabel: {
@@ -453,17 +590,6 @@ const styles = StyleSheet.create({
     color: Colors.ink,
     textAlign: "center",
   },
-  setCounter: {
-    fontFamily: FontFamily.monoBold,
-    fontSize: 36,
-    color: Colors.ink,
-    fontVariant: ["tabular-nums"],
-  },
-  restLabel: {
-    fontFamily: FontFamily.bodyMedium,
-    fontSize: 15,
-    color: Colors.muted,
-  },
   doneTitle: {
     fontFamily: FontFamily.headingBold,
     fontSize: 24,
@@ -475,31 +601,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.monoBold,
     fontSize: 14,
     color: Colors.flame,
-    textAlign: "center",
-  },
-  inputsRow: {
-    flexDirection: "row",
-    gap: 12,
-    alignSelf: "stretch",
-  },
-  inputGroup: {
-    flex: 1,
-    gap: 6,
-  },
-  inputLabel: {
-    fontFamily: FontFamily.bodySemiBold,
-    fontSize: 11,
-    letterSpacing: 1,
-    textTransform: "uppercase",
-    color: Colors.muted,
-  },
-  input: {
-    ...Surfaces.input,
-    backgroundColor: Colors.surface,
-    padding: 14,
-    fontFamily: FontFamily.monoBold,
-    fontSize: 22,
-    color: Colors.ink,
     textAlign: "center",
   },
   fullWidth: {
