@@ -20,6 +20,8 @@ import RestSheet from "@/components/RestSheet";
 import SetTable, { type DoneSet } from "@/components/SetTable";
 import ExerciseProgress from "@/components/ExerciseProgress";
 import SessionSummary from "@/components/SessionSummary";
+import PlateCalculatorSheet from "@/components/PlateCalculatorSheet";
+import { isBarbellExercise } from "@/utils/plates";
 import ExerciseGif from "@/components/ExerciseGif";
 import DismissKeyboardView from "@/components/DismissKeyboardView";
 import IronButton from "@/components/IronButton";
@@ -143,6 +145,8 @@ export default function LogWorkoutScreen() {
   // Série en cours d'envoi (validation ou annulation) : indicateur sur son ✓.
   const [busySetIndex, setBusySetIndex] = useState<number | null>(null);
   const [summary, setSummary] = useState<SessionSummaryData | null>(null);
+  // Calculateur de disques ouvert (exercices à la barre uniquement).
+  const [platesOpen, setPlatesOpen] = useState(false);
   // Valeurs d'une série qu'on vient d'annuler : remises dans les champs pour la corriger vite.
   const restoreValuesRef = useRef<DoneSet | null>(null);
 
@@ -521,6 +525,7 @@ export default function LogWorkoutScreen() {
               busySetIndex={busySetIndex}
               onValidate={handleValidateSet}
               onUnvalidate={handleUnvalidateSet}
+              onOpenPlates={isBarbellExercise(current.equipments) ? () => setPlatesOpen(true) : undefined}
             />
           </Reveal>
 
@@ -539,6 +544,17 @@ export default function LogWorkoutScreen() {
         </ScrollView>
       </DismissKeyboardView>
       {restSheet}
+      {platesOpen ? (
+        <PlateCalculatorSheet
+          initialWeight={parseFloat(weight.replace(",", ".")) || 0}
+          onClose={() => setPlatesOpen(false)}
+          onApply={(value) => {
+            // "Utiliser ce poids" : le poids chargé sur la barre remplace celui de la série.
+            setWeight(formatWeight(value));
+            setPlatesOpen(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

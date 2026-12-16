@@ -39,6 +39,8 @@ type SetTableProps = {
   onValidate: () => void;
   /** Re-tap sur le ✓ d'une série validée : annule la validation. */
   onUnvalidate: (setIndex: number) => void;
+  /** Exercice à la barre : ouvre le calculateur de disques (bouton dans la colonne "kg"). */
+  onOpenPlates?: () => void;
 };
 
 /**
@@ -59,7 +61,22 @@ export default function SetTable(props: SetTableProps) {
       <View style={styles.headerRow}>
         <Text style={[styles.headerCell, styles.colSet]}>Série</Text>
         <Text style={[styles.headerCell, styles.colPrevious]}>Précédent</Text>
-        <Text style={[styles.headerCell, styles.colWeight]}>kg</Text>
+        {props.onOpenPlates ? (
+          // Bouton "disques" à côté du poids, seulement pour les exercices à la barre.
+          <View style={styles.colWeight}>
+            <PressableScale
+              style={styles.platesButton}
+              onPress={props.onOpenPlates}
+              accessibilityLabel="Calculateur de disques"
+              hitSlop={6}
+            >
+              <Ionicons name="disc-outline" size={14} color={Colors.accent} />
+              <Text style={[styles.headerCell, styles.platesText]}>kg</Text>
+            </PressableScale>
+          </View>
+        ) : (
+          <Text style={[styles.headerCell, styles.colWeight]}>kg</Text>
+        )}
         <Text style={[styles.headerCell, styles.colReps]}>Reps</Text>
         <View style={styles.colCheck} />
       </View>
@@ -291,5 +308,20 @@ const styles = StyleSheet.create({
   },
   checkHidden: {
     opacity: 0,
+  },
+  // Petite pastille "◎ kg" qui ouvre le calculateur de disques.
+  platesButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    alignSelf: "center",
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: Radii.pill,
+    backgroundColor: Colors.accentSoft,
+  },
+  platesText: {
+    color: Colors.accent,
   },
 });

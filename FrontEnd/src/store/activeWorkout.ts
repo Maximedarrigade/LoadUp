@@ -13,6 +13,9 @@ export type QueueExercise = {
   gifUrl?: string | null;
   libraryId?: string | null;
   bodyParts?: string[];
+  // Matériel du catalogue (en anglais, ex. "barbell") : sert à proposer le calculateur de
+  // disques sur les exercices à la barre. Absent pour une séance démarrée avant cette version.
+  equipments?: string[];
 };
 
 export type ActiveWorkout = {

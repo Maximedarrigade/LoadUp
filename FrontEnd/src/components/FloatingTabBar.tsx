@@ -8,14 +8,15 @@ import PressableScale from "@/components/ui/PressableScale";
 
 type Tab = {
   label: string;
-  href: "/" | "/nutrition" | "/account";
+  href: "/" | "/nutrition" | "/stats" | "/account";
   icon: keyof typeof Ionicons.glyphMap;
 };
 
-// Les trois onglets reprennent les entrées du menu ☰ de l'en-tête (qui reste en place).
+// Onglets : ceux du menu ☰ de l'en-tête (qui reste en place) + "Stats" (étape 3 d'Iron Log 2.0).
 const TABS: Tab[] = [
   { label: "Programmes", href: "/", icon: "barbell" },
   { label: "Nutrition", href: "/nutrition", icon: "restaurant" },
+  { label: "Stats", href: "/stats", icon: "stats-chart" },
   { label: "Compte", href: "/account", icon: "person" },
 ];
 
@@ -28,17 +29,21 @@ const HIDDEN_ROUTES = [
   "/reset-password",
   "/log-workout",
   "/timer",
+  "/onboarding", // premier lancement guidé, juste après l'inscription
 ];
 
 // Écrans rattachés à l'onglet Nutrition (la pastille reste sous "Nutrition").
 const NUTRITION_ROUTES = ["/nutrition", "/nutrition-profile", "/create-meal", "/scan-meal"];
+// Écrans rattachés à l'onglet Stats (la progression d'un exercice y est aussi rattachée).
+const STATS_ROUTES = ["/stats", "/progress", "/muscle-map", "/month-summary"];
 
 // Marge intérieure de la barre : la pastille glisse à l'intérieur de cette marge.
 const BAR_PADDING = 6;
 
 /** Onglet actif selon l'écran affiché : tout ce qui concerne l'entraînement relève de "Programmes". */
 function activeTabIndex(pathname: string) {
-  if (pathname === "/account") return 2;
+  if (pathname === "/account") return 3;
+  if (STATS_ROUTES.some((route) => pathname.startsWith(route))) return 2;
   if (NUTRITION_ROUTES.some((route) => pathname.startsWith(route))) return 1;
   return 0;
 }
